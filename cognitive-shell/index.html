@@ -6,184 +6,519 @@
   <title>NAWAT OS — نظام نواة | AI Workstation Shell</title>
   <style>
     :root {
-      --bg: #0b161c;
-      --panel: #11222b;
-      --panel-alt: #162c37;
-      --border: #22414f;
-      --text: #edf4f7;
-      --muted: #9ab2bd;
+      --bg: #071015;
+      --bg-radial: radial-gradient(circle at 18% 12%, rgba(227, 200, 146, 0.08), transparent 38%),
+                   radial-gradient(circle at 82% 88%, rgba(45, 130, 155, 0.14), transparent 44%);
+      --panel: rgba(13, 28, 36, 0.92);
+      --panel-solid: #0f2029;
+      --panel-alt: #152b36;
+      --panel-hover: #1b3644;
+      --border: #203d4b;
+      --border-strong: #2d5568;
+      --text: #eef5f8;
+      --muted: #8ea9b5;
       --gold: #e3c892;
-      --ok: #38c172;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --gold-dim: rgba(227, 200, 146, 0.14);
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.12);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.12);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.12);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
     }
+    body.light {
+      --bg: #f1f5f7;
+      --bg-radial: radial-gradient(circle at 15% 10%, rgba(18, 72, 92, 0.07), transparent 40%);
+      --panel: rgba(255, 255, 255, 0.95);
+      --panel-solid: #ffffff;
+      --panel-alt: #e8eff3;
+      --panel-hover: #dce7ed;
+      --border: #cbd8df;
+      --border-strong: #9cb4c1;
+      --text: #0f242e;
+      --muted: #4b6573;
+      --gold: #8c6623;
+      --gold-dim: rgba(140, 102, 35, 0.10);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.10);
+      --warn: #b45309;
+      --warn-bg: rgba(180, 83, 9, 0.10);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --shadow: 0 8px 24px rgba(15, 36, 46, 0.08);
+    }
+
     * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
     body {
-      margin: 0;
-      font-family: "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
-      background: var(--bg);
+      font-family: "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-radial);
       color: var(--text);
-      height: 100vh;
       display: grid;
-      grid-template-rows: 58px 1fr;
+      grid-template-rows: 60px 1fr;
+      overflow: hidden;
     }
+
+    /* Top OS Status Bar */
     header {
       background: var(--panel);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 0 18px;
+      padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      z-index: 10;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--gold); }
-    .badge {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .brand-title { color: var(--gold); }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 500; display: block; }
+    .logo-svg { width: 32px; height: 32px; flex-shrink: 0; }
+    .header-center { display: flex; align-items: center; gap: 10px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font-size: 12px;
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      color: var(--muted);
       background: var(--panel-alt);
+      color: var(--muted);
     }
-    .controls { display: flex; gap: 8px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .clock { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); padding: 0 6px; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+
     button {
       background: var(--panel-alt);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 11px;
-      border-radius: 8px;
+      padding: 6px 12px;
+      border-radius: 9px;
       cursor: pointer;
       font-family: inherit;
       font-size: 13px;
+      transition: all 0.15s ease;
     }
-    button:hover { border-color: var(--gold); color: var(--gold); }
-    button.primary { background: #1e4b5f; border-color: var(--gold); color: var(--gold); font-weight: 600; }
-    button.danger { border-color: var(--danger); color: #fca5a5; }
-    main { display: grid; grid-template-columns: 240px 1fr; overflow: hidden; }
+    button:hover { background: var(--panel-hover); border-color: var(--gold); color: var(--gold); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, #1b495d, #123342);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    body.light button.primary {
+      background: linear-gradient(135deg, #14495e, #0e3545);
+      color: #f6e7c4;
+    }
+    button.active-toggle {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    button.danger { border-color: rgba(248, 113, 113, 0.5); color: var(--danger); }
+    button.danger:hover { background: var(--danger-bg); border-color: var(--danger); }
+
+    /* Main Shell Grid */
+    main {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
     aside {
       background: var(--panel);
       border-inline-end: 1px solid var(--border);
-      padding: 14px;
+      padding: 16px 14px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
       overflow-y: auto;
     }
-    aside button { text-align: start; width: 100%; }
-    .workspace { display: grid; grid-template-rows: 1fr auto auto; overflow: hidden; }
-    .feed { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 16px;
+    .nav-section {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin: 10px 6px 4px;
+      font-weight: 600;
     }
-    .card.user { border-inline-start: 3px solid var(--gold); }
-    .card.allow { border-inline-start: 3px solid var(--ok); }
-    .card.confirm { border-inline-start: 3px solid var(--warn); }
-    .card.deny { border-inline-start: 3px solid var(--danger); }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
-    .tier { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--panel-alt); color: var(--gold); }
-    .mono { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; }
-    .vkb {
-      display: none;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 10px 18px;
-    }
-    .vkb.open { display: block; }
-    .vkb-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 5px; flex-wrap: wrap; }
-    .vkb-row button { min-width: 34px; padding: 6px 8px; font-size: 14px; }
-    .composer {
-      padding: 12px 18px;
-      background: var(--panel);
-      border-top: 1px solid var(--border);
+    .nav-btn {
+      width: 100%;
       display: flex;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      text-align: start;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
     }
-    .composer input, select {
+    .nav-btn:hover { background: var(--panel-alt); border-color: var(--border); color: var(--text); }
+    .nav-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+    .nav-label { display: flex; align-items: center; gap: 9px; }
+    .count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, monospace;
+    }
+
+    /* LLM Config Drawer */
+    .llm-panel {
+      display: none;
+      background: var(--panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 6px;
+      gap: 8px;
+      flex-direction: column;
+    }
+    .llm-panel.open { display: flex; }
+    .llm-panel label { font-size: 11px; color: var(--muted); margin-bottom: -4px; }
+    .llm-panel input, .llm-panel select {
+      width: 100%;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 14px;
+      padding: 7px 10px;
+      font-size: 12px;
       font-family: inherit;
     }
-    .composer input { flex: 1; }
-    .composer input:focus { outline: none; border-color: var(--gold); }
-    .llm-panel { display: none; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 6px; }
-    .llm-panel.open { display: flex; flex-direction: column; gap: 6px; }
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Workspace */
+    .workspace {
+      display: grid;
+      grid-template-rows: 1fr auto auto;
+      overflow: hidden;
+    }
+    .feed {
+      padding: 22px 26px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .feed::-webkit-scrollbar, aside::-webkit-scrollbar { width: 8px; }
+    .feed::-webkit-scrollbar-thumb, aside::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+    .card.hero {
+      background: linear-gradient(145deg, rgba(22, 46, 58, 0.92), rgba(11, 23, 30, 0.95));
+      border-color: var(--border-strong);
+    }
+    body.light .card.hero {
+      background: linear-gradient(145deg, #ffffff, #e9f0f4);
+    }
+    .card.user {
+      border-inline-start: 4px solid var(--gold);
+      background: var(--panel-alt);
+      align-self: flex-start;
+      max-width: 82%;
+    }
+    .card.allow { border-inline-start: 4px solid var(--ok); }
+    .card.confirm { border-inline-start: 4px solid var(--warn); }
+    .card.deny { border-inline-start: 4px solid var(--danger); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tier {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--gold);
+      font-family: ui-monospace, monospace;
+    }
+    .tier.ok { background: var(--ok-bg); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .tier.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .tier.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
+
+    .mono {
+      font-family: ui-monospace, "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.55;
+    }
+    .hero-title { font-size: 20px; color: var(--gold); margin: 0 0 4px; }
+    .hero-sub { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
+
+    /* Quick Service Grid */
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .service-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      text-align: start;
+      cursor: pointer;
+    }
+    .service-tile:hover { border-color: var(--gold); background: var(--panel-hover); }
+    .service-tile .icon { font-size: 18px; }
+    .service-tile .name { font-weight: 700; font-size: 13px; color: var(--text); }
+    .service-tile .desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    /* QR 2FA Visual Card */
+    .qr-box {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+    .qr-svg {
+      width: 96px;
+      height: 96px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Audit Table */
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+    }
+    th { color: var(--gold); font-weight: 600; background: var(--panel-alt); }
+    td { color: var(--muted); font-family: ui-monospace, monospace; }
+
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+    .copy-btn { font-size: 11px; padding: 3px 8px; }
+
+    /* Virtual Keyboard */
+    .vkb {
+      display: none;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 12px 18px;
+    }
+    .vkb.open { display: block; }
+    .vkb-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 5px; flex-wrap: wrap; }
+    .vkb-row button {
+      min-width: 38px;
+      padding: 7px 10px;
+      font-size: 14px;
+      background: var(--panel-alt);
+      border-radius: 8px;
+    }
+    .vkb-row button.wide { min-width: 90px; font-size: 12px; }
+
+    /* Prompt Composer */
+    .composer-wrap {
+      padding: 12px 24px 16px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 6px 8px 6px 12px;
+      transition: border-color 0.15s ease;
+    }
+    .composer:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+    .composer input {
+      flex: 1;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 8px 6px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .composer input:focus { outline: none; }
+    .hint-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>NAWAT OS — نظام نواة</span>
-      <span class="badge" id="backendBadge">deterministic-fallback</span>
+      <svg class="logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="28" stroke="#e3c892" stroke-width="2.5"/>
+        <ellipse cx="32" cy="32" rx="24" ry="10" transform="rotate(-35 32 32)" stroke="#e3c892" stroke-width="2"/>
+        <ellipse cx="32" cy="32" rx="24" ry="10" transform="rotate(35 32 32)" stroke="#38bdf8" stroke-width="1.8" opacity="0.8"/>
+        <polygon points="32,20 42,26 42,38 32,44 22,38 22,26" fill="#e3c892" fill-opacity="0.22" stroke="#e3c892" stroke-width="2"/>
+        <circle cx="32" cy="32" r="4.5" fill="#e3c892"/>
+      </svg>
+      <div>
+        <span class="brand-title" id="brandTitle">NAWAT OS — نظام نواة</span>
+        <span class="brand-sub" id="brandSub">من الفكرة إلى التنفيذ</span>
+      </div>
     </div>
+
+    <div class="header-center">
+      <div class="status-pill" id="backendPill">
+        <span class="dot" id="backendDot"></span>
+        <span id="backendBadge">deterministic-fallback</span>
+      </div>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+
     <div class="controls">
-      <button onclick="toggleVkb()">⌨️ Keyboard / لوحة مفاتيح</button>
-      <button onclick="setLang('ar')">عربي</button>
-      <button onclick="setLang('en')">EN</button>
+      <button id="themeBtn" onclick="toggleTheme()" title="Toggle Theme">☀️</button>
+      <button id="vkbBtn" onclick="toggleVkb()">⌨️ <span id="vkbLabel">لوحة المفاتيح</span></button>
+      <button id="langArBtn" class="active-toggle" onclick="setLang('ar')">عربي</button>
+      <button id="langEnBtn" onclick="setLang('en')">EN</button>
     </div>
   </header>
 
   <main>
     <aside>
-      <button class="primary" onclick="clearFeed()">🏠 Workspace / مساحة العمل</button>
-      <button onclick="loadApps()">🧩 OS Services / الخدمات (13)</button>
-      <button onclick="loadMemory()">🧠 Memory / الذاكرة</button>
-      <button onclick="loadAudit()">🛡️ Audit / سجل التدقيق</button>
-      <button onclick="toggleLlmPanel()">⚙️ LLM Provider / المحرك</button>
+      <div class="nav-section" id="navMainLabel">مساحة العمل</div>
+      <button class="nav-btn active" id="navHome" onclick="showWelcome()">
+        <span class="nav-label">🏠 <span id="lblHome">الرئيسية</span></span>
+      </button>
+      <button class="nav-btn" id="navServices" onclick="loadApps()">
+        <span class="nav-label">🧩 <span id="lblServices">خدمات النظام</span></span>
+        <span class="count" id="svcCount">13</span>
+      </button>
+      <button class="nav-btn" id="navMemory" onclick="loadMemory()">
+        <span class="nav-label">🧠 <span id="lblMemory">الذاكرة</span></span>
+        <span class="count" id="memCount">0</span>
+      </button>
+      <button class="nav-btn" id="navAudit" onclick="loadAudit()">
+        <span class="nav-label">🛡️ <span id="lblAudit">سجل التدقيق</span></span>
+        <span class="count" id="audCount">0</span>
+      </button>
+
+      <div class="nav-section" id="navConfigLabel">الإعدادات</div>
+      <button class="nav-btn" onclick="toggleLlmPanel()">
+        <span class="nav-label">⚙️ <span id="lblLlm">محرك الذكاء</span></span>
+      </button>
       <div class="llm-panel" id="llmPanel">
+        <label id="lblProvider">المزود</label>
         <select id="llmProvider">
           <option value="ollama">Ollama (local)</option>
           <option value="llama.cpp">llama.cpp</option>
           <option value="openai-compatible">OpenAI-compatible</option>
           <option value="deterministic">Deterministic only</option>
         </select>
+        <label id="lblEndpoint">العنوان</label>
         <input id="llmEndpoint" type="text" placeholder="127.0.0.1:11434" value="127.0.0.1:11434" />
+        <label id="lblModel">النموذج</label>
         <input id="llmModel" type="text" placeholder="qwen2.5:7b" value="qwen2.5:7b" />
-        <button class="primary" onclick="saveLlmConfig()">Save / حفظ</button>
+        <button class="primary" onclick="saveLlmConfig()" id="lblSaveLlm">حفظ وتجربة</button>
+      </div>
+
+      <button class="nav-btn" onclick="exportMemory()">
+        <span class="nav-label">💾 <span id="lblExport">تصدير الذاكرة</span></span>
+      </button>
+      <button class="nav-btn" onclick="clearFeed()">
+        <span class="nav-label">🧹 <span id="lblClear">مسح المحادثة</span></span>
+      </button>
+
+      <div class="sidebar-footer" id="sidebarFooter">
+        <strong>NAWAT OS v0.1</strong><br />
+        Linux 7.4.0 • Trust Layer NTL 0–6<br />
+        QEMU / KVM &amp; VirtualBox ready
       </div>
     </aside>
 
     <section class="workspace">
-      <div class="feed" id="feed">
-        <div class="card">
-          <div class="card-header">
-            <span>NAWAT OS — AI Workstation Shell (AR / EN)</span>
-            <span class="tier">Trust Layer NTL 0–6</span>
-          </div>
-          <div class="mono">From Intention to Action | من الفكرة إلى التنفيذ
-Manage the workstation with text requests via one AI-driven interface (QEMU &amp; VirtualBox ready).</div>
-          <div class="chips">
-            <button class="chip" onclick="sendPrompt('ما هي حالة النظام؟')">System / النظام</button>
-            <button class="chip" onclick="sendPrompt('List files')">Files / الملفات</button>
-            <button class="chip" onclick="sendPrompt('Create office document')">Office / المكتب</button>
-            <button class="chip" onclick="sendPrompt('OCR extract text')">OCR</button>
-            <button class="chip" onclick="sendPrompt('TTS ASR voice')">TTS / ASR</button>
-            <button class="chip" onclick="sendPrompt('Open PDF viewer')">Viewers / عارض</button>
-            <button class="chip" onclick="sendPrompt('خريطة بشار للمياه الجوفية')">Map / خريطة</button>
-            <button class="chip" onclick="sendPrompt('QR 2FA login')">Users / QR 2FA</button>
-            <button class="chip" onclick="sendPrompt('Security audit status')">Security / الأمان</button>
-            <button class="chip" onclick="sendPrompt('Process image')">Image / صور</button>
-            <button class="chip" onclick="sendPrompt('Open 3D model')">3D Models</button>
-            <button class="chip" onclick="sendPrompt('Check internet')">Internet / الشبكة</button>
-            <button class="chip" onclick="sendPrompt('format disk /dev/sda')">Blocked Tier 6</button>
-          </div>
-        </div>
-      </div>
-
+      <div class="feed" id="feed"></div>
       <div class="vkb" id="vkb"></div>
 
-      <form class="composer" onsubmit="event.preventDefault(); sendPrompt();">
-        <input id="promptInput" type="text" placeholder="اكتب طلبك هنا... | Type your request..." autocomplete="off" />
-        <button class="primary" type="submit">Send / إرسال</button>
-      </form>
+      <div class="composer-wrap">
+        <form class="composer" onsubmit="event.preventDefault(); sendPrompt();">
+          <input id="promptInput" type="text" autocomplete="off" />
+          <button class="primary" type="submit" id="sendBtn">إرسال</button>
+        </form>
+        <div class="hint-bar">
+          <span id="hintLeft">Ctrl+K للتركيز • Esc لإغلاق لوحة المفاتيح</span>
+          <span id="hintRight">NTL Policy: Active</span>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -193,22 +528,166 @@ Manage the workstation with text requests via one AI-driven interface (QEMU &amp
     const vkb = document.getElementById('vkb');
     let currentLang = 'ar';
 
+    const I18N = {
+      ar: {
+        brandSub: 'من الفكرة إلى التنفيذ • واجهة محطة العمل بالذكاء الاصطناعي',
+        vkbLabel: 'لوحة المفاتيح',
+        navMain: 'مساحة العمل',
+        home: 'الرئيسية',
+        services: 'خدمات النظام',
+        memory: 'الذاكرة',
+        audit: 'سجل التدقيق',
+        navConfig: 'الإعدادات',
+        llm: 'محرك الذكاء',
+        provider: 'المزود',
+        endpoint: 'العنوان',
+        model: 'النموذج',
+        saveLlm: 'حفظ وتجربة',
+        exportMem: 'تصدير الذاكرة',
+        clear: 'مسح المحادثة',
+        send: 'إرسال',
+        placeholder: 'اكتب طلبك هنا بالعربية أو الإنجليزية...',
+        hintLeft: 'Ctrl+K للتركيز • Esc لإغلاق لوحة المفاتيح',
+        heroTitle: 'مرحباً بك في نظام نواة — NAWAT OS',
+        heroSub: 'إدارة محطة العمل بالكامل عبر الطلبات النصية من خلال واجهة واحدة مدعومة بالذكاء الاصطناعي وطبقة الثقة NTL (المستويات 0–6).',
+        you: 'أنت',
+        approve: 'موافقة وتنفيذ',
+        cancel: 'إلغاء',
+        cancelled: 'تم الإلغاء بواسطة المستخدم',
+        blocked: 'محجوب بواسطة سياسة الأمان NTL',
+        copy: 'نسخ',
+        copied: 'تم النسخ',
+        emptyMem: 'لا توجد سجلات في الذاكرة بعد.',
+        emptyAudit: 'سجل التدقيق فارغ حالياً.',
+        servicesTitle: 'سجل خدمات النظام (Intention as a Service)',
+        auditTitle: 'سجل التدقيق لطبقة الثقة (NTL)',
+        memTitle: 'ذاكرة نواة المحلية (NAWAT Memory)',
+        qrNote: 'امسح الرمز بهاتفك للتحقق الثنائي (2FA) أو استخدم لوحة المفاتيح الافتراضية.',
+        openVkb: 'فتح لوحة المفاتيح'
+      },
+      en: {
+        brandSub: 'From Intention to Action • AI Workstation Shell',
+        vkbLabel: 'Keyboard',
+        navMain: 'Workspace',
+        home: 'Home',
+        services: 'OS Services',
+        memory: 'Memory',
+        audit: 'Audit Log',
+        navConfig: 'Configuration',
+        llm: 'LLM Provider',
+        provider: 'Provider',
+        endpoint: 'Endpoint',
+        model: 'Model',
+        saveLlm: 'Save & Probe',
+        exportMem: 'Export Memory',
+        clear: 'Clear Feed',
+        send: 'Send',
+        placeholder: 'Type your request in Arabic or English...',
+        hintLeft: 'Ctrl+K to focus • Esc to close keyboard',
+        heroTitle: 'Welcome to NAWAT OS — AI Workstation Shell',
+        heroSub: 'Manage your entire workstation with text requests through one AI-driven interface secured by the NTL Trust Layer (Risk Tiers 0–6).',
+        you: 'You',
+        approve: 'Approve & Run',
+        cancel: 'Cancel',
+        cancelled: 'Cancelled by user',
+        blocked: 'BLOCKED by NTL Security Policy',
+        copy: 'Copy',
+        copied: 'Copied',
+        emptyMem: 'Memory store is currently empty.',
+        emptyAudit: 'Audit log is currently empty.',
+        servicesTitle: 'OS Services Registry (Intention as a Service)',
+        auditTitle: 'Trust Layer Audit Log (NTL)',
+        memTitle: 'Local NAWAT Memory',
+        qrNote: 'Scan with your mobile authenticator for 2FA or use the Virtual Keyboard.',
+        openVkb: 'Open Virtual Keyboard'
+      }
+    };
+
+    const QUICK_SERVICES = [
+      { icon: '💻', ar: 'حالة النظام', en: 'System Status', prompt: 'ما هي حالة النظام؟', tier: 'Tier 0' },
+      { icon: '📁', ar: 'ملفات العمل', en: 'Files', prompt: 'List files', tier: 'Tier 1' },
+      { icon: '📄', ar: 'المكتب', en: 'Office', prompt: 'Create office document', tier: 'Tier 2' },
+      { icon: '🔎', ar: 'استخراج نص OCR', en: 'OCR', prompt: 'OCR extract text', tier: 'Tier 1' },
+      { icon: '🎙️', ar: 'صوت TTS/ASR', en: 'TTS / ASR', prompt: 'TTS ASR voice', tier: 'Tier 1' },
+      { icon: '👁️', ar: 'عارض الوسائط', en: 'Viewers', prompt: 'Open PDF viewer', tier: 'Tier 0' },
+      { icon: '🗺️', ar: 'خريطة بشار', en: 'Map (Béchar)', prompt: 'خريطة بشار للمياه الجوفية', tier: 'Tier 2' },
+      { icon: '🔐', ar: 'دخول QR 2FA', en: 'Users / QR 2FA', prompt: 'QR 2FA login', tier: 'Tier 3' },
+      { icon: '🛡️', ar: 'الأمان والتدقيق', en: 'Security', prompt: 'Security audit status', tier: 'Tier 0' },
+      { icon: '🖼️', ar: 'معالجة الصور', en: 'Image', prompt: 'Process image', tier: 'Tier 2' },
+      { icon: '🧊', ar: 'مجسمات 3D', en: '3D Models', prompt: 'Open 3D model', tier: 'Tier 1' },
+      { icon: '🌐', ar: 'الإنترنت', en: 'Internet', prompt: 'Check internet', tier: 'Tier 1' },
+      { icon: '⛔', ar: 'اختبار حظر 6', en: 'Test Tier 6 Block', prompt: 'format disk /dev/sda', tier: 'Tier 6' }
+    ];
+
     const KEYS_AR = [
+      ['1','2','3','4','5','6','7','8','9','0'],
       ['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د'],
       ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],
-      ['ئ','ء','ؤ','ر','لا','ى','ة','و','ز','ظ','Space','⌫']
+      ['ئ','ء','ؤ','ر','لا','ى','ة','و','ز','ظ']
     ];
     const KEYS_EN = [
+      ['1','2','3','4','5','6','7','8','9','0'],
       ['q','w','e','r','t','y','u','i','o','p'],
       ['a','s','d','f','g','h','j','k','l'],
-      ['z','x','c','v','b','n','m','Space','⌫']
+      ['z','x','c','v','b','n','m','.', '/', '-']
     ];
+
+    function t(key) { return I18N[currentLang][key] || key; }
+
+    function setActiveNav(id) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    }
+
+    function applyLocale() {
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langArBtn').classList.toggle('active-toggle', currentLang === 'ar');
+      document.getElementById('langEnBtn').classList.toggle('active-toggle', currentLang === 'en');
+      document.getElementById('brandSub').textContent = t('brandSub');
+      document.getElementById('vkbLabel').textContent = t('vkbLabel');
+      document.getElementById('navMainLabel').textContent = t('navMain');
+      document.getElementById('lblHome').textContent = t('home');
+      document.getElementById('lblServices').textContent = t('services');
+      document.getElementById('lblMemory').textContent = t('memory');
+      document.getElementById('lblAudit').textContent = t('audit');
+      document.getElementById('navConfigLabel').textContent = t('navConfig');
+      document.getElementById('lblLlm').textContent = t('llm');
+      document.getElementById('lblProvider').textContent = t('provider');
+      document.getElementById('lblEndpoint').textContent = t('endpoint');
+      document.getElementById('lblModel').textContent = t('model');
+      document.getElementById('lblSaveLlm').textContent = t('saveLlm');
+      document.getElementById('lblExport').textContent = t('exportMem');
+      document.getElementById('lblClear').textContent = t('clear');
+      document.getElementById('sendBtn').textContent = t('send');
+      document.getElementById('hintLeft').textContent = t('hintLeft');
+      input.placeholder = t('placeholder');
+      renderVkb();
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      applyLocale();
+      if (feed.querySelector('.hero')) showWelcome();
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light');
+      document.getElementById('themeBtn').textContent = isLight ? '🌙' : '☀️';
+    }
 
     function renderVkb() {
       const rows = currentLang === 'ar' ? KEYS_AR : KEYS_EN;
       vkb.innerHTML = rows.map(row =>
         `<div class="vkb-row">${row.map(k => `<button type="button" onclick="pressKey('${k}')">${k}</button>`).join('')}</div>`
-      ).join('');
+      ).join('') + `
+      <div class="vkb-row">
+        <button type="button" class="wide" onclick="pressKey('Space')">Space</button>
+        <button type="button" class="wide" onclick="pressKey('⌫')">⌫ Back</button>
+        <button type="button" class="wide" onclick="input.value=''">Clear</button>
+        <button type="button" class="wide primary" onclick="sendPrompt()">↵ ${t('send')}</button>
+      </div>`;
     }
 
     function pressKey(k) {
@@ -220,11 +699,106 @@ Manage the workstation with text requests via one AI-driven interface (QEMU &amp
 
     function toggleVkb() {
       vkb.classList.toggle('open');
-      renderVkb();
+      document.getElementById('vkbBtn').classList.toggle('active-toggle', vkb.classList.contains('open'));
     }
 
     function toggleLlmPanel() {
       document.getElementById('llmPanel').classList.toggle('open');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function tierClass(tier) {
+      if (!tier) return '';
+      if (tier.includes('6')) return 'danger';
+      if (tier.includes('2') || tier.includes('3') || tier.includes('4') || tier.includes('5')) return 'warn';
+      return 'ok';
+    }
+
+    function buildQrSvg(seedStr) {
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const rects = [];
+      const size = 9;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const isFinder = (x < 2 && y < 2) || (x > size - 3 && y < 2) || (x < 2 && y > size - 3);
+          const bit = ((hash >>> ((x * 3 + y * 5) % 24)) & 1) === 1;
+          if (isFinder || bit) {
+            rects.push(`<rect x="${x*10}" y="${y*10}" width="9" height="9" rx="1.5" fill="#0f2029"/>`);
+          }
+        }
+      }
+      return `<svg class="qr-svg" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">${rects.join('')}</svg>`;
+    }
+
+    function addCard(cls, title, badge, body, extraHtml = '', copyText = '') {
+      const div = document.createElement('div');
+      div.className = 'card ' + cls;
+      const copyBtn = copyText
+        ? `<button class="copy-btn" onclick="copyStr(this, '${escapeHtml(copyText).replace(/'/g, "\\'")}')">${t('copy')}</button>`
+        : '';
+      div.innerHTML = `
+        <div class="card-header">
+          <span>${escapeHtml(title)}</span>
+          <div class="card-meta">${copyBtn}${badge ? `<span class="tier ${tierClass(badge)}">${escapeHtml(badge)}</span>` : ''}</div>
+        </div>
+        ${body ? `<div class="mono">${escapeHtml(body)}</div>` : ''}
+        ${extraHtml}`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function copyStr(btn, text) {
+      navigator.clipboard?.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = t('copied');
+      setTimeout(() => btn.textContent = old, 1200);
+    }
+
+    function showWelcome() {
+      setActiveNav('navHome');
+      feed.innerHTML = `
+        <div class="card hero">
+          <h2 class="hero-title">${escapeHtml(t('heroTitle'))}</h2>
+          <p class="hero-sub">${escapeHtml(t('heroSub'))}</p>
+          <div class="service-grid">
+            ${QUICK_SERVICES.map(s => `
+              <button class="service-tile" onclick="sendPrompt('${escapeHtml(s.prompt)}')">
+                <span class="icon">${s.icon}</span>
+                <span class="name">${escapeHtml(currentLang === 'ar' ? s.ar : s.en)}</span>
+                <span class="tier ${tierClass(s.tier)}">${s.tier}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    function clearFeed() {
+      showWelcome();
+    }
+
+    async function refreshCounts() {
+      try {
+        const [memRes, audRes, llmRes] = await Promise.all([
+          fetch('/api/memory'),
+          fetch('/api/audit'),
+          fetch('/api/llm')
+        ]);
+        const mem = await memRes.json();
+        const aud = await audRes.json();
+        const llm = await llmRes.json();
+        document.getElementById('memCount').textContent = mem.length;
+        document.getElementById('audCount').textContent = aud.length;
+        document.getElementById('backendBadge').textContent = llm.backend;
+        const isLive = !llm.backend.startsWith('deterministic-fallback');
+        document.getElementById('backendDot').classList.toggle('live', isLive);
+      } catch (_) {}
     }
 
     async function saveLlmConfig() {
@@ -233,51 +807,34 @@ Manage the workstation with text requests via one AI-driven interface (QEMU &amp
       const m = document.getElementById('llmModel').value.trim();
       const res = await fetch('/api/llm', { method: 'POST', body: `${p}|${e}|${m}` });
       const data = await res.json();
-      document.getElementById('backendBadge').textContent = data.backend;
-      addCard('', 'LLM Router Updated', data.provider, `endpoint=${data.endpoint}\nmodel=${data.model}\nactive=${data.backend}`);
-    }
-
-    function setLang(lang) {
-      currentLang = lang;
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      renderVkb();
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    function addCard(cls, title, badge, body, extraHtml = '') {
-      const div = document.createElement('div');
-      div.className = 'card ' + cls;
-      div.innerHTML = `<div class="card-header"><span>${escapeHtml(title)}</span>${badge ? `<span class="tier">${escapeHtml(badge)}</span>` : ''}</div><div class="mono">${escapeHtml(body)}</div>${extraHtml}`;
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    function clearFeed() {
-      feed.innerHTML = '';
-      addCard('', 'Workspace Ready', 'AR / EN', 'Type your next request.');
+      refreshCounts();
+      addCard('allow', 'LLM Router', data.provider, `endpoint=${data.endpoint}\nmodel=${data.model}\nactive=${data.backend}`);
     }
 
     async function sendPrompt(override) {
       const text = (override ?? input.value).trim();
       if (!text) return;
       input.value = '';
-      addCard('user', 'You', '', text);
+      addCard('user', t('you'), '', text);
 
       const res = await fetch('/api/chat', { method: 'POST', body: text });
       const data = await res.json();
-      if (data.backend) document.getElementById('backendBadge').textContent = data.backend;
+      refreshCounts();
 
       if (data.status === 'allow') {
-        addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\n\n${data.result}`);
+        let extra = '';
+        if (data.application === 'users' && data.capability === 'qr_2fa_auth') {
+          extra = `<div class="qr-box">${buildQrSvg(data.result)}<div><div class="mono">${escapeHtml(t('qrNote'))}</div><div class="actions"><button onclick="toggleVkb()">⌨️ ${t('openVkb')}</button></div></div></div>`;
+        }
+        addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\n\n${data.result}`, extra, data.result);
       } else if (data.status === 'confirm') {
-        const btnHtml = `<div class="actions"><button class="primary" onclick="approvePrompt('${escapeHtml(text).replace(/'/g, "\\'")}', this)">Approve / موافقة</button><button class="danger" onclick="this.parentElement.innerHTML='<span class=mono>Cancelled / تم الإلغاء</span>'">Cancel / إلغاء</button></div>`;
+        const btnHtml = `<div class="actions">
+          <button class="primary" onclick="approvePrompt('${escapeHtml(text).replace(/'/g, "\\'")}', this)">✓ ${t('approve')}</button>
+          <button class="danger" onclick="this.parentElement.innerHTML='<span class=mono>${escapeHtml(t('cancelled'))}</span>'">✕ ${t('cancel')}</button>
+        </div>`;
         addCard('confirm', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\nNTL Gate: ${data.reason}`, btnHtml);
       } else if (data.status === 'deny') {
-        addCard('deny', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\nBLOCKED: ${data.reason}`);
+        addCard('deny', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\n\n${t('blocked')}: ${data.reason}`);
       } else {
         addCard('', 'NAWAT AI', 'unknown', data.message || 'Intent not recognized.');
       }
@@ -287,28 +844,83 @@ Manage the workstation with text requests via one AI-driven interface (QEMU &amp
       btn.parentElement.innerHTML = '<span class="mono">Executing...</span>';
       const res = await fetch('/api/confirm', { method: 'POST', body: text });
       const data = await res.json();
-      addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, data.result || data.message);
+      refreshCounts();
+      let extra = '';
+      if (data.application === 'users' && data.capability === 'qr_2fa_auth') {
+        extra = `<div class="qr-box">${buildQrSvg(data.result)}<div><div class="mono">${escapeHtml(t('qrNote'))}</div><div class="actions"><button onclick="toggleVkb()">⌨️ ${t('openVkb')}</button></div></div></div>`;
+      }
+      addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, data.result || data.message, extra, data.result || '');
     }
 
     async function loadApps() {
+      setActiveNav('navServices');
       const res = await fetch('/api/apps');
       const data = await res.json();
-      addCard('', 'OS Services Registry', `${data.length} services`, data.map(a => `${a.application}.${a.capability} [${a.risk_tier}] — ${a.description}`).join('\n'));
+      document.getElementById('svcCount').textContent = data.length;
+      const grid = `<div class="service-grid">${data.map(a => `
+        <button class="service-tile" onclick="sendPrompt('${escapeHtml(a.application === 'map' ? 'خريطة بشار للمياه الجوفية' : a.application === 'users' ? 'QR 2FA login' : a.application)}')">
+          <span class="name">${escapeHtml(a.application)}.${escapeHtml(a.capability)}</span>
+          <span class="desc">${escapeHtml(a.description)}</span>
+          <span class="tier ${tierClass(a.risk_tier)}">${escapeHtml(a.risk_tier)}</span>
+        </button>`).join('')}</div>`;
+      addCard('', t('servicesTitle'), `${data.length} services`, '', grid);
     }
 
     async function loadMemory() {
+      setActiveNav('navMemory');
       const res = await fetch('/api/memory');
       const data = await res.json();
-      addCard('', 'NAWAT Memory', `${data.length} entries`, data.length ? data.map(m => `[${m.kind}] ${m.content}`).join('\n') : '(empty)');
+      if (!data.length) {
+        addCard('', t('memTitle'), '0 entries', t('emptyMem'));
+        return;
+      }
+      const rows = data.map(m => `<tr><td>${escapeHtml(m.kind)}</td><td>${escapeHtml(m.content)}</td></tr>`).join('');
+      addCard('', t('memTitle'), `${data.length} entries`, '', `<table><thead><tr><th>Type</th><th>Content</th></tr></thead><tbody>${rows}</tbody></table>`);
     }
 
     async function loadAudit() {
+      setActiveNav('navAudit');
       const res = await fetch('/api/audit');
       const data = await res.json();
-      addCard('', 'Trust Layer Audit Log', `${data.length} events`, data.length ? data.map(a => `${a.application}.${a.capability} (${a.risk_tier}) -> ${a.decision}: ${a.outcome}`).join('\n') : '(empty)');
+      if (!data.length) {
+        addCard('', t('auditTitle'), '0 events', t('emptyAudit'));
+        return;
+      }
+      const rows = data.map(a => `<tr><td>${escapeHtml(a.application)}.${escapeHtml(a.capability)}</td><td><span class="tier ${tierClass(a.risk_tier)}">${escapeHtml(a.risk_tier)}</span></td><td>${escapeHtml(a.decision)}</td><td>${escapeHtml(a.outcome)}</td></tr>`).join('');
+      addCard('', t('auditTitle'), `${data.length} events`, '', `<table><thead><tr><th>Service</th><th>Risk</th><th>Decision</th><th>Outcome</th></tr></thead><tbody>${rows}</tbody></table>`);
     }
 
-    renderVkb();
+    async function exportMemory() {
+      const res = await fetch('/api/memory');
+      const txt = await res.text();
+      const blob = new Blob([txt], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nawat-memory.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toTimeString().slice(0, 8);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        input.focus();
+      } else if (e.key === 'Escape' && vkb.classList.contains('open')) {
+        toggleVkb();
+      }
+    });
+
+    applyLocale();
+    showWelcome();
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshCounts();
   </script>
 </body>
 </html>
