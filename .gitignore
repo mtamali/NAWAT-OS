@@ -1,0 +1,31 @@
+# Kernel source archives and extracted build trees
+kernel/linux-*
+kernel/*.tar.*
+kernel/*.sign
+kernel/build/
+kernel/out/
+
+# Build artifacts & ISO images
+*.iso
+*.img
+*.qcow2
+*.raw
+iso-builder/work/
+iso-builder/out/
+base-system/rootfs/
+
+# Rust / Python / C build outputs
+target/
+__pycache__/
+*.py[cod]
+*.o
+*.a
+*.so
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
