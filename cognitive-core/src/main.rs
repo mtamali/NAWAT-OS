@@ -142,6 +142,10 @@ fn handle_http_client(mut stream: TcpStream, core: &mut CognitiveCore) {
         ("GET", "/") | ("GET", "/index.html") => {
             write_http(stream, "200 OK", "text/html; charset=utf-8", SHELL_HTML);
         }
+        ("GET", "/api/system") => {
+            let json = cognitive_core::system_info::collect_snapshot().to_json();
+            write_http(stream, "200 OK", "application/json", &json);
+        }
         ("GET", "/api/apps") => {
             let items: Vec<String> = core_adapters()
                 .iter()

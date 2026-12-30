@@ -7,6 +7,7 @@
 
 pub mod memory;
 pub mod model_router;
+pub mod system_info;
 
 use std::fs;
 use std::path::Path;
@@ -490,15 +491,12 @@ impl CognitiveCore {
     pub fn execute(&mut self, req: &ActionRequest) -> Result<String, String> {
         let result = match (req.application.as_str(), req.capability.as_str()) {
             ("system", "status") => {
-                let arch = std::env::consts::ARCH;
-                let os = std::env::consts::OS;
-                let kernel = fs::read_to_string("/proc/sys/kernel/osrelease")
-                    .map(|s| s.trim().to_string())
-                    .unwrap_or_else(|_| "unknown".into());
+                let snap = system_info::collect_snapshot();
                 Ok(format!(
-                    "NAWAT OS Cognitive Core v0.1 | os={os} | arch={arch} | kernel={kernel} | services={} | backend={}",
+                    "NAWAT OS Cognitive Core v0.1 | services={} | backend={}\n{}",
                     core_adapters().len(),
-                    self.backend_label()
+                    self.backend_label(),
+                    snap.to_summary_text()
                 ))
             }
             ("files", "list_dir") => {
@@ -508,12 +506,18 @@ impl CognitiveCore {
                 for entry in dir.flatten() {
                     if let Some(name) = entry.file_name().to_str() {
                         if !name.starts_with('.') {
-                            entries.push(name.to_string());
+                            let meta = entry.metadata();
+                            let label = match meta {
+                                Ok(m) if m.is_dir() => format!("[DIR]  {name}"),
+                                Ok(m) => format!("[FILE] {name} ({} B)", m.len()),
+                                Err(_) => name.to_string(),
+                            };
+                            entries.push(label);
                         }
                     }
                 }
                 entries.sort();
-                Ok(format!("Entries ({}): {}", entries.len(), entries.join(", ")))
+                Ok(format!("Entries ({}):\n{}", entries.len(), entries.join("\n")))
             }
             ("security", "audit_status") => Ok(format!(
                 "NTL Trust Layer: ACTIVE (Risk Tiers 0-6) | audit_events={} | allowlisted_services={} | memory_entries={}",
