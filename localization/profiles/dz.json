@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1",
+  "country_code": "DZ",
+  "name": {
+    "ar": "الجزائر",
+    "fr": "Algérie",
+    "en": "Algeria",
+    "ber": "Lezzayer"
+  },
+  "timezone": "Africa/Algiers",
+  "currency": {
+    "code": "DZD",
+    "symbol_ar": "د.ج",
+    "symbol_latin": "DA"
+  },
+  "languages": {
+    "primary": "ar_DZ",
+    "supported": ["ar_DZ", "ar", "fr_DZ", "ber_DZ", "en_US"],
+    "direction_default": "rtl"
+  },
+  "numerals": {
+    "default": "western",
+    "configurable": ["western", "eastern_arabic"],
+    "allow_user_override": true
+  },
+  "calendar": {
+    "primary": "gregorian",
+    "optional": ["hijri"],
+    "week_start": "sunday"
+  },
+  "typography": {
+    "ui_sans": "Noto Sans Arabic",
+    "document_naskh": "Noto Naskh Arabic",
+    "editorial": "Amiri"
+  },
+  "keyboard_layouts": ["ara", "ara(azerty)", "fr(azerty)", "dz(ber)"],
+  "cldr_source": "unicode-cldr",
+  "user_overridable": true
+}

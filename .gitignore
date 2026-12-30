@@ -10,9 +10,11 @@ kernel/out/
 *.img
 *.qcow2
 *.raw
+*.cpio.gz
 iso-builder/work/
 iso-builder/out/
 base-system/rootfs/
+base-system/initramfs-root/
 
 # Rust / Python / C build outputs
 target/

@@ -11,7 +11,28 @@
 
 ---
 
-> **Status:** Design proposal only (`Version 0.1 — 30 December 2026`). No operating system image has been compiled or validated yet.
+> **Status:** **Phase 1 started — Acceptance Gate G1 passed** (`Linux 7.4.0 x86_64` boots cleanly in QEMU to minimal userspace in ~2.6s). Desktop, installer, and ANIF are not yet built.
+
+## Quick Start (Phase 1 / G1 Boot Test)
+
+Build the minimal BusyBox initramfs and run the automated QEMU boot selftest:
+
+```bash
+./scripts/build-initramfs.sh
+./scripts/run-qemu.sh --selftest
+```
+
+To boot interactively in QEMU (type `poweroff -f` to exit):
+
+```bash
+./scripts/run-qemu.sh
+```
+
+To rebuild `bzImage` from the tracked kernel configuration (`kernel/configs/nawat-x86_64.config`) once `kernel/linux-7.4/` is downloaded and GPG-verified:
+
+```bash
+./scripts/build-kernel.sh
+```
 
 ## Purpose
 

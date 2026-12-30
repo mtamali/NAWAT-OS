@@ -1,0 +1,46 @@
+schema_version: "0.1"
+edition: desktop
+name: "NAWAT OS Desktop"
+name_ar: "نظام نواة — سطح المكتب"
+description: "General users; office, multimedia, web, and Arabic-native computing."
+base: debian
+architecture:
+  initial: x86_64
+  planned:
+    - arm64
+    - riscv64
+kernel:
+  channel: mainline
+  version: "7.4"
+  config: kernel/configs/nawat-x86_64.config
+desktop:
+  environment: kde-plasma
+  display_server: wayland
+  toolkit: qt6
+  graphics:
+    - mesa
+    - vulkan
+installer: calamares
+packaging:
+  system:
+    - apt
+    - dpkg
+  applications:
+    - flatpak
+storage:
+  filesystems:
+    - btrfs
+    - ext4
+  encryption: luks2
+security:
+  mac: apparmor
+  secure_boot: planned
+default_profile: localization/profiles/dz.json
+fonts:
+  - Noto Sans Arabic
+  - Noto Naskh Arabic
+  - Amiri
+optional_components:
+  - anif-core
+  - anif-text
+  - anif-input
