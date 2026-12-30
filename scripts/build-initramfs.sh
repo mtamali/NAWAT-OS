@@ -21,7 +21,8 @@ chmod 755 "${ROOTFS_DIR}/bin/busybox"
 # Install common busybox applets as symlinks
 for applet in sh ash ls cat echo mount umount mkdir rmdir rm cp mv ln chmod chown \
               uname hostname dmesg ps kill sleep grep sed awk cut head tail wc \
-              id whoami clear poweroff reboot halt env free df find touch date; do
+              id whoami clear poweroff reboot halt env free df find touch date \
+              setsid cttyhack; do
     ln -sf /bin/busybox "${ROOTFS_DIR}/bin/${applet}"
 done
 
@@ -75,6 +76,9 @@ fi
 
 echo "Type 'poweroff -f' to exit QEMU."
 echo ""
+if [ -x /bin/setsid ] && [ -x /bin/cttyhack ]; then
+    exec /bin/setsid /bin/cttyhack /bin/sh
+fi
 exec /bin/sh
 EOF
 
