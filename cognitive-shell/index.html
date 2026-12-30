@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NAWAT OS — نظام نواة | Cognitive Shell</title>
+  <title>NAWAT OS — نظام نواة | AI Workstation Shell</title>
   <style>
     :root {
       --bg: #0b161c;
@@ -30,12 +30,12 @@
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 0 20px;
+      padding: 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--gold); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--gold); }
     .badge {
       font-size: 12px;
       padding: 3px 10px;
@@ -49,45 +49,33 @@
       background: var(--panel-alt);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 8px;
       cursor: pointer;
       font-family: inherit;
+      font-size: 13px;
     }
     button:hover { border-color: var(--gold); color: var(--gold); }
     button.primary { background: #1e4b5f; border-color: var(--gold); color: var(--gold); font-weight: 600; }
     button.danger { border-color: var(--danger); color: #fca5a5; }
-    main {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      overflow: hidden;
-    }
+    main { display: grid; grid-template-columns: 240px 1fr; overflow: hidden; }
     aside {
       background: var(--panel);
       border-inline-end: 1px solid var(--border);
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      overflow-y: auto;
     }
     aside button { text-align: start; width: 100%; }
-    .workspace {
-      display: grid;
-      grid-template-rows: 1fr auto;
-      overflow: hidden;
-    }
-    .feed {
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .workspace { display: grid; grid-template-rows: 1fr auto auto; overflow: hidden; }
+    .feed { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 13px 16px;
     }
     .card.user { border-inline-start: 3px solid var(--gold); }
     .card.allow { border-inline-start: 3px solid var(--ok); }
@@ -96,27 +84,38 @@
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
     .tier { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--panel-alt); color: var(--gold); }
     .mono { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .vkb {
+      display: none;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+    }
+    .vkb.open { display: block; }
+    .vkb-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 5px; flex-wrap: wrap; }
+    .vkb-row button { min-width: 34px; padding: 6px 8px; font-size: 14px; }
     .composer {
-      padding: 14px 20px;
+      padding: 12px 18px;
       background: var(--panel);
       border-top: 1px solid var(--border);
       display: flex;
-      gap: 10px;
+      gap: 8px;
     }
-    .composer input {
-      flex: 1;
+    .composer input, select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 15px;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
       font-family: inherit;
     }
+    .composer input { flex: 1; }
     .composer input:focus { outline: none; border-color: var(--gold); }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-    .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .llm-panel { display: none; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 6px; }
+    .llm-panel.open { display: flex; flex-direction: column; gap: 6px; }
   </style>
 </head>
 <body>
@@ -126,6 +125,7 @@
       <span class="badge" id="backendBadge">deterministic-fallback</span>
     </div>
     <div class="controls">
+      <button onclick="toggleVkb()">⌨️ Keyboard / لوحة مفاتيح</button>
       <button onclick="setLang('ar')">عربي</button>
       <button onclick="setLang('en')">EN</button>
     </div>
@@ -134,32 +134,54 @@
   <main>
     <aside>
       <button class="primary" onclick="clearFeed()">🏠 Workspace / مساحة العمل</button>
-      <button onclick="loadApps()">🧩 Adapters / المحولات</button>
+      <button onclick="loadApps()">🧩 OS Services / الخدمات (13)</button>
       <button onclick="loadMemory()">🧠 Memory / الذاكرة</button>
       <button onclick="loadAudit()">🛡️ Audit / سجل التدقيق</button>
+      <button onclick="toggleLlmPanel()">⚙️ LLM Provider / المحرك</button>
+      <div class="llm-panel" id="llmPanel">
+        <select id="llmProvider">
+          <option value="ollama">Ollama (local)</option>
+          <option value="llama.cpp">llama.cpp</option>
+          <option value="openai-compatible">OpenAI-compatible</option>
+          <option value="deterministic">Deterministic only</option>
+        </select>
+        <input id="llmEndpoint" type="text" placeholder="127.0.0.1:11434" value="127.0.0.1:11434" />
+        <input id="llmModel" type="text" placeholder="qwen2.5:7b" value="qwen2.5:7b" />
+        <button class="primary" onclick="saveLlmConfig()">Save / حفظ</button>
+      </div>
     </aside>
 
     <section class="workspace">
       <div class="feed" id="feed">
         <div class="card">
           <div class="card-header">
-            <span>NAWAT Cognitive Shell — Design 2.0</span>
+            <span>NAWAT OS — AI Workstation Shell (AR / EN)</span>
             <span class="tier">Trust Layer NTL 0–6</span>
           </div>
           <div class="mono">From Intention to Action | من الفكرة إلى التنفيذ
-Describe your goal below in Arabic or English.</div>
-          <div class="chips" style="margin-top: 10px;">
-            <button class="chip" onclick="sendPrompt('ما هي حالة النظام؟')">ما هي حالة النظام؟</button>
-            <button class="chip" onclick="sendPrompt('List files')">List files</button>
-            <button class="chip" onclick="sendPrompt('خريطة بشار للمياه الجوفية')">خريطة بشار للمياه الجوفية</button>
-            <button class="chip" onclick="sendPrompt('install qgis')">install qgis</button>
-            <button class="chip" onclick="sendPrompt('format disk /dev/sda')">format disk /dev/sda</button>
+Manage the workstation with text requests via one AI-driven interface (QEMU &amp; VirtualBox ready).</div>
+          <div class="chips">
+            <button class="chip" onclick="sendPrompt('ما هي حالة النظام؟')">System / النظام</button>
+            <button class="chip" onclick="sendPrompt('List files')">Files / الملفات</button>
+            <button class="chip" onclick="sendPrompt('Create office document')">Office / المكتب</button>
+            <button class="chip" onclick="sendPrompt('OCR extract text')">OCR</button>
+            <button class="chip" onclick="sendPrompt('TTS ASR voice')">TTS / ASR</button>
+            <button class="chip" onclick="sendPrompt('Open PDF viewer')">Viewers / عارض</button>
+            <button class="chip" onclick="sendPrompt('خريطة بشار للمياه الجوفية')">Map / خريطة</button>
+            <button class="chip" onclick="sendPrompt('QR 2FA login')">Users / QR 2FA</button>
+            <button class="chip" onclick="sendPrompt('Security audit status')">Security / الأمان</button>
+            <button class="chip" onclick="sendPrompt('Process image')">Image / صور</button>
+            <button class="chip" onclick="sendPrompt('Open 3D model')">3D Models</button>
+            <button class="chip" onclick="sendPrompt('Check internet')">Internet / الشبكة</button>
+            <button class="chip" onclick="sendPrompt('format disk /dev/sda')">Blocked Tier 6</button>
           </div>
         </div>
       </div>
 
+      <div class="vkb" id="vkb"></div>
+
       <form class="composer" onsubmit="event.preventDefault(); sendPrompt();">
-        <input id="promptInput" type="text" placeholder="اكتب هدفك هنا... | Describe your objective..." autocomplete="off" />
+        <input id="promptInput" type="text" placeholder="اكتب طلبك هنا... | Type your request..." autocomplete="off" />
         <button class="primary" type="submit">Send / إرسال</button>
       </form>
     </section>
@@ -168,10 +190,58 @@ Describe your goal below in Arabic or English.</div>
   <script>
     const feed = document.getElementById('feed');
     const input = document.getElementById('promptInput');
+    const vkb = document.getElementById('vkb');
+    let currentLang = 'ar';
+
+    const KEYS_AR = [
+      ['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د'],
+      ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],
+      ['ئ','ء','ؤ','ر','لا','ى','ة','و','ز','ظ','Space','⌫']
+    ];
+    const KEYS_EN = [
+      ['q','w','e','r','t','y','u','i','o','p'],
+      ['a','s','d','f','g','h','j','k','l'],
+      ['z','x','c','v','b','n','m','Space','⌫']
+    ];
+
+    function renderVkb() {
+      const rows = currentLang === 'ar' ? KEYS_AR : KEYS_EN;
+      vkb.innerHTML = rows.map(row =>
+        `<div class="vkb-row">${row.map(k => `<button type="button" onclick="pressKey('${k}')">${k}</button>`).join('')}</div>`
+      ).join('');
+    }
+
+    function pressKey(k) {
+      if (k === '⌫') input.value = input.value.slice(0, -1);
+      else if (k === 'Space') input.value += ' ';
+      else input.value += k;
+      input.focus();
+    }
+
+    function toggleVkb() {
+      vkb.classList.toggle('open');
+      renderVkb();
+    }
+
+    function toggleLlmPanel() {
+      document.getElementById('llmPanel').classList.toggle('open');
+    }
+
+    async function saveLlmConfig() {
+      const p = document.getElementById('llmProvider').value;
+      const e = document.getElementById('llmEndpoint').value.trim();
+      const m = document.getElementById('llmModel').value.trim();
+      const res = await fetch('/api/llm', { method: 'POST', body: `${p}|${e}|${m}` });
+      const data = await res.json();
+      document.getElementById('backendBadge').textContent = data.backend;
+      addCard('', 'LLM Router Updated', data.provider, `endpoint=${data.endpoint}\nmodel=${data.model}\nactive=${data.backend}`);
+    }
 
     function setLang(lang) {
+      currentLang = lang;
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      renderVkb();
     }
 
     function escapeHtml(s) {
@@ -188,7 +258,7 @@ Describe your goal below in Arabic or English.</div>
 
     function clearFeed() {
       feed.innerHTML = '';
-      addCard('', 'Workspace Cleared', 'Ready', 'Describe your next intention.');
+      addCard('', 'Workspace Ready', 'AR / EN', 'Type your next request.');
     }
 
     async function sendPrompt(override) {
@@ -197,11 +267,7 @@ Describe your goal below in Arabic or English.</div>
       input.value = '';
       addCard('user', 'You', '', text);
 
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: text
-      });
+      const res = await fetch('/api/chat', { method: 'POST', body: text });
       const data = await res.json();
       if (data.backend) document.getElementById('backendBadge').textContent = data.backend;
 
@@ -227,7 +293,7 @@ Describe your goal below in Arabic or English.</div>
     async function loadApps() {
       const res = await fetch('/api/apps');
       const data = await res.json();
-      addCard('', 'Registered Adapters', `${data.length} tools`, data.map(a => `${a.application}.${a.capability} [${a.risk_tier}] — ${a.description}`).join('\n'));
+      addCard('', 'OS Services Registry', `${data.length} services`, data.map(a => `${a.application}.${a.capability} [${a.risk_tier}] — ${a.description}`).join('\n'));
     }
 
     async function loadMemory() {
@@ -241,6 +307,8 @@ Describe your goal below in Arabic or English.</div>
       const data = await res.json();
       addCard('', 'Trust Layer Audit Log', `${data.length} events`, data.length ? data.map(a => `${a.application}.${a.capability} (${a.risk_tier}) -> ${a.decision}: ${a.outcome}`).join('\n') : '(empty)');
     }
+
+    renderVkb();
   </script>
 </body>
 </html>

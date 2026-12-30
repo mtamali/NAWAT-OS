@@ -66,13 +66,18 @@ To rebuild `bzImage` from the tracked kernel configuration (`kernel/configs/nawa
 ./scripts/build-kernel.sh
 ```
 
-### Live ISO Build (Phase 2 / G2 target — KDE Plasma + Arabic)
+### Live ISO Build & Hypervisor Testing (QEMU or VirtualBox)
 
 See [`iso-builder/README.md`](iso-builder/README.md). Building the Debian `trixie` hybrid UEFI ISO requires `sudo` and internet access:
 
 ```bash
 sudo ./scripts/build-iso.sh
+
+# Test with QEMU/KVM (UEFI)
 ./scripts/run-iso-qemu.sh
+
+# Or test with VirtualBox (UEFI, 25 GB VDI)
+./scripts/run-iso-vbox.sh
 ```
 
 ## Purpose

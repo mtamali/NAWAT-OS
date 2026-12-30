@@ -1,4 +1,5 @@
 use cognitive_core::memory::{escape_json, MemoryKind};
+use cognitive_core::model_router::LlmProvider;
 use cognitive_core::{
     build_plan, core_adapters, detect_language, recognize_intent, CognitiveCore, Language,
 };
@@ -10,9 +11,9 @@ const SHELL_HTML: &str = include_str!("../../cognitive-shell/index.html");
 
 fn print_banner() {
     println!("================================================================");
-    println!("  NAWAT OS / نظام نواة — Cognitive Core v0.0.1 (Design 2.0)");
+    println!("  NAWAT OS / نظام نواة — Cognitive Core v0.1 (AR / EN)");
     println!("  From Intention to Action | من الفكرة إلى التنفيذ");
-    println!("  Mode: Deterministic fallback (Arabic / French / English)");
+    println!("  Apps as OS Services (13 domains) | Configurable LLM Router");
     println!("  Commands: 'apps', 'audit', 'memory', 'help', 'exit'");
     println!("  Web UI:   cognitive-core --serve [port]");
     println!("================================================================");
@@ -25,8 +26,8 @@ fn handle_prompt(core: &mut CognitiveCore, prompt: &str, auto_deny_confirm: bool
     }
 
     match trimmed.to_ascii_lowercase().as_str() {
-        "apps" | "adapters" => {
-            println!("Registered Intention-as-a-Service adapters ({}):", core_adapters().len());
+        "apps" | "adapters" | "services" => {
+            println!("Registered OS Services ({}):", core_adapters().len());
             for a in core_adapters() {
                 println!(
                     "  - {}.{} [{}] perms={:?} — {}",
@@ -54,7 +55,7 @@ fn handle_prompt(core: &mut CognitiveCore, prompt: &str, auto_deny_confirm: bool
             return;
         }
         "help" | "مساعدة" => {
-            println!("Try: 'حالة النظام', 'اعرض الملفات', 'خريطة بشار', 'Show system status', 'install qgis', 'format disk', 'apps', 'audit', 'memory'");
+            println!("Try: 'حالة النظام', 'اعرض الملفات', 'خريطة بشار', 'OCR extract text', 'QR 2FA login', 'open 3D model', 'security audit', 'check internet', 'format disk', 'apps', 'audit', 'memory'");
             return;
         }
         _ => {}
@@ -65,9 +66,12 @@ fn handle_prompt(core: &mut CognitiveCore, prompt: &str, auto_deny_confirm: bool
     let intent = recognize_intent(trimmed);
     let Some(plan) = build_plan(&intent) else {
         match lang {
-            Language::Arabic => println!("NAWAT AI: لم أفهم الطلب بعد. اكتب 'مساعدة' لرؤية الأوامر المدعومة."),
-            Language::French => println!("NAWAT AI: Intention non reconnue. Tapez 'help' pour voir les commandes."),
-            Language::English => println!("NAWAT AI: Intent not recognized yet. Type 'help' to see supported actions."),
+            Language::Arabic => {
+                println!("NAWAT AI: لم أفهم الطلب بعد. اكتب 'مساعدة' لرؤية الخدمات المدعومة.")
+            }
+            Language::English => {
+                println!("NAWAT AI: Intent not recognized yet. Type 'help' to see available OS services.")
+            }
         }
         return;
     };
@@ -95,7 +99,7 @@ fn handle_prompt(core: &mut CognitiveCore, prompt: &str, auto_deny_confirm: bool
             let mut answer = String::new();
             if io::stdin().lock().read_line(&mut answer).is_ok() {
                 let ans = answer.trim().to_ascii_lowercase();
-                if ans == "y" || ans == "yes" || ans == "oui" || ans == "نعم" {
+                if ans == "y" || ans == "yes" || ans == "نعم" {
                     match core.execute(&plan) {
                         Ok(out) => println!("Result: {out}"),
                         Err(err) => println!("Error: {err}"),
@@ -143,15 +147,53 @@ fn handle_http_client(mut stream: TcpStream, core: &mut CognitiveCore) {
                 .iter()
                 .map(|a| {
                     format!(
-                        r#"{{"application":"{}","capability":"{}","risk_tier":"{}","description":"{}"}}"#,
+                        r#"{{"application":"{}","capability":"{}","category":"{}","risk_tier":"{}","description":"{}"}}"#,
                         a.application,
                         a.capability,
+                        a.category,
                         a.risk_tier,
                         escape_json(a.description)
                     )
                 })
                 .collect();
             write_http(stream, "200 OK", "application/json", &format!("[{}]", items.join(",")));
+        }
+        ("GET", "/api/llm") => {
+            let json = format!(
+                r#"{{"provider":"{}","endpoint":"{}","model":"{}","backend":"{}"}}"#,
+                core.router_config.provider.as_str(),
+                escape_json(&core.router_config.endpoint),
+                escape_json(&core.router_config.model),
+                escape_json(&core.backend_label())
+            );
+            write_http(stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/llm") => {
+            // Simple key=value lines or pipe-separated: provider|endpoint|model
+            let mut segs = body.split('|');
+            if let Some(p) = segs.next() {
+                if !p.trim().is_empty() {
+                    core.router_config.provider = LlmProvider::from_str_name(p);
+                }
+            }
+            if let Some(e) = segs.next() {
+                if !e.trim().is_empty() {
+                    core.router_config.endpoint = e.trim().to_string();
+                }
+            }
+            if let Some(m) = segs.next() {
+                if !m.trim().is_empty() {
+                    core.router_config.model = m.trim().to_string();
+                }
+            }
+            let json = format!(
+                r#"{{"provider":"{}","endpoint":"{}","model":"{}","backend":"{}"}}"#,
+                core.router_config.provider.as_str(),
+                escape_json(&core.router_config.endpoint),
+                escape_json(&core.router_config.model),
+                escape_json(&core.backend_label())
+            );
+            write_http(stream, "200 OK", "application/json", &json);
         }
         ("GET", "/api/memory") => {
             let json = core.memory.export_json();
@@ -182,7 +224,7 @@ fn handle_http_client(mut stream: TcpStream, core: &mut CognitiveCore) {
             let intent = recognize_intent(body);
             let Some(plan) = build_plan(&intent) else {
                 let json = format!(
-                    r#"{{"status":"unknown","backend":"{}","message":"Intent not recognized yet."}}"#,
+                    r#"{{"status":"unknown","backend":"{}","message":"Intent not recognized yet. Try system, files, office, ocr, speech, viewers, map, users/QR 2FA, security, image, 3d, or internet."}}"#,
                     escape_json(&backend)
                 );
                 write_http(stream, "200 OK", "application/json", &json);

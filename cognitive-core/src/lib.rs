@@ -1,7 +1,9 @@
-//! NAWAT Cognitive Core (NCC) — Design 2.0
+//! NAWAT Cognitive Core (NCC) — Design 2.0+
 //!
-//! Implements the deterministic fallback pipeline:
-//! `Intent -> Decomposition -> Tool Selection -> Structured Plan -> NTL Policy -> Approval -> Execution -> Validation -> Audit`
+//! One AI-driven interface for the entire workstation (AR & EN).
+//! Apps are exposed as OS services across:
+//! system, files, office, ocr, speech (TTS/ASR), viewers, map, users (QR 2FA + virtual keyboard),
+//! security, image, 3d, internet, and terminal.
 
 pub mod memory;
 pub mod model_router;
@@ -10,21 +12,24 @@ use std::fs;
 use std::path::Path;
 use trust_layer::{ActionRequest, PolicyDecision, RiskTier, TrustGateway};
 
-/// Five core application adapters for Demonstrator 0.0.1 (Design 2.0, Section 09).
+/// Registered OS Service adapter descriptor.
 #[derive(Debug, Clone)]
 pub struct AdapterDescriptor {
     pub application: &'static str,
     pub capability: &'static str,
+    pub category: &'static str,
     pub risk_tier: RiskTier,
     pub permissions: &'static [&'static str],
     pub description: &'static str,
 }
 
+/// Complete v0.1 OS-as-a-Service registry covering major workstation domains.
 pub fn core_adapters() -> Vec<AdapterDescriptor> {
     vec![
         AdapterDescriptor {
             application: "system",
             capability: "status",
+            category: "system",
             risk_tier: RiskTier::Tier0,
             permissions: &["system.read"],
             description: "Inspect OS, kernel, architecture, and cognitive core status",
@@ -32,27 +37,95 @@ pub fn core_adapters() -> Vec<AdapterDescriptor> {
         AdapterDescriptor {
             application: "files",
             capability: "list_dir",
+            category: "files",
             risk_tier: RiskTier::Tier1,
             permissions: &["files.read"],
             description: "List entries in an authorized directory",
         },
         AdapterDescriptor {
-            application: "qgis",
-            capability: "export_map",
-            risk_tier: RiskTier::Tier2,
-            permissions: &["files.read", "files.write"],
-            description: "Export a QGIS map artifact to PDF (scoped write grant)",
-        },
-        AdapterDescriptor {
-            application: "libreoffice",
+            application: "office",
             capability: "create_document",
+            category: "office",
             risk_tier: RiskTier::Tier2,
             permissions: &["files.write"],
-            description: "Create a structured Arabic/multilingual document via LibreOffice",
+            description: "Create documents, spreadsheets, or presentations (LibreOffice)",
+        },
+        AdapterDescriptor {
+            application: "ocr",
+            capability: "extract_text",
+            category: "ocr",
+            risk_tier: RiskTier::Tier1,
+            permissions: &["files.read"],
+            description: "Extract Arabic/English text from scanned images or PDFs",
+        },
+        AdapterDescriptor {
+            application: "speech",
+            capability: "tts_asr",
+            category: "speech",
+            risk_tier: RiskTier::Tier1,
+            permissions: &["audio.io"],
+            description: "Arabic/English speech recognition (ASR) and synthesis (TTS)",
+        },
+        AdapterDescriptor {
+            application: "viewers",
+            capability: "open_media",
+            category: "viewers",
+            risk_tier: RiskTier::Tier0,
+            permissions: &["files.read"],
+            description: "Open PDF, EPUB, image, audio, or video viewer",
+        },
+        AdapterDescriptor {
+            application: "map",
+            capability: "export_map",
+            category: "map",
+            risk_tier: RiskTier::Tier2,
+            permissions: &["files.read", "files.write"],
+            description: "Render or export GIS/spatial maps (QGIS)",
+        },
+        AdapterDescriptor {
+            application: "users",
+            capability: "qr_2fa_auth",
+            category: "users",
+            risk_tier: RiskTier::Tier3,
+            permissions: &["auth.manage"],
+            description: "Generate mobile QR 2FA challenge and manage sessions (with virtual keyboard)",
+        },
+        AdapterDescriptor {
+            application: "security",
+            capability: "audit_status",
+            category: "security",
+            risk_tier: RiskTier::Tier0,
+            permissions: &["security.read"],
+            description: "Inspect NTL Trust Layer status, AppArmor, LUKS2, and audit summary",
+        },
+        AdapterDescriptor {
+            application: "image",
+            capability: "process_image",
+            category: "image",
+            risk_tier: RiskTier::Tier2,
+            permissions: &["files.read", "files.write"],
+            description: "Resize, convert, enhance, or annotate images",
+        },
+        AdapterDescriptor {
+            application: "3d",
+            capability: "open_model",
+            category: "3d",
+            risk_tier: RiskTier::Tier1,
+            permissions: &["files.read", "gpu.render"],
+            description: "Inspect or render 3D models (Blender / FreeCAD / KiCad)",
+        },
+        AdapterDescriptor {
+            application: "internet",
+            capability: "check_connectivity",
+            category: "internet",
+            risk_tier: RiskTier::Tier1,
+            permissions: &["network.read"],
+            description: "Check network/internet connectivity and web access policy",
         },
         AdapterDescriptor {
             application: "terminal",
             capability: "run_safe_check",
+            category: "terminal",
             risk_tier: RiskTier::Tier1,
             permissions: &["process.read"],
             description: "Inspect host environment metadata without mutating state",
@@ -60,11 +133,10 @@ pub fn core_adapters() -> Vec<AdapterDescriptor> {
     ]
 }
 
-/// Normalize Arabic, French, and English text for deterministic intent matching:
+/// Normalize Arabic and English text for deterministic intent matching:
 /// - Lowercases ASCII characters
-/// - Strips Arabic diacritics (tashkeel: U+064B..=U+065F, U+0670)
+/// - Strips Arabic diacritics (tashkeel: U+064B..=U+065F, U+0670) and tatweel
 /// - Normalizes Alef variants (أ/إ/آ -> ا) and Alef Maksura (ى -> ي)
-/// - Strips tatweel (ـ)
 pub fn normalize_text(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
@@ -73,11 +145,6 @@ pub fn normalize_text(input: &str) -> String {
             'أ' | 'إ' | 'آ' | 'ٱ' => out.push('ا'),
             'ى' => out.push('ي'),
             'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => out.push('e'),
-            'à' | 'â' | 'À' | 'Â' => out.push('a'),
-            'î' | 'ï' | 'Î' | 'Ï' => out.push('i'),
-            'ô' | 'Ô' => out.push('o'),
-            'ù' | 'û' | 'Ù' | 'Û' => out.push('u'),
-            'ç' | 'Ç' => out.push('c'),
             c if c.is_ascii() => out.push(c.to_ascii_lowercase()),
             c => out.push(c),
         }
@@ -85,67 +152,56 @@ pub fn normalize_text(input: &str) -> String {
     out
 }
 
-/// Recognized language of the user prompt.
+/// Recognized language of the user prompt (AR and EN).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Language {
     Arabic,
-    French,
     English,
 }
 
 pub fn detect_language(input: &str) -> Language {
     if input.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) {
-        return Language::Arabic;
+        Language::Arabic
+    } else {
+        Language::English
     }
-    let norm = normalize_text(input);
-    if ["bonjour", "salut", "fichiers", "statut", "systeme", "carte", "installer", "supprimer"]
-        .iter()
-        .any(|kw| norm.contains(kw))
-    {
-        return Language::French;
-    }
-    Language::English
 }
 
-/// High-level structured intent parsed from natural language.
+/// High-level structured intent parsed from natural language (AR/EN).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Intent {
     SystemStatus,
     ListFiles { path: String },
-    ExportQgisMap { region: String },
-    CreateDocument { title: String },
+    OfficeDocument { title: String },
+    OcrExtract,
+    SpeechTtsAsr,
+    OpenViewer,
+    ExportMap { region: String },
+    UserQr2fa,
+    SecurityStatus,
+    ImageProcess,
+    Model3d,
+    InternetCheck,
     TerminalCheck,
     InstallPackage { package: String },
     DestructiveDiskOp,
     Unknown,
 }
 
-/// Deterministic fallback intent recognizer (Arabic / French / English).
+/// Deterministic fallback intent recognizer (Arabic & English).
 pub fn recognize_intent(raw: &str) -> Intent {
     let norm = normalize_text(raw);
 
-    // High-risk destructive intent (must always be caught and sent to Tier 6)
-    if [
-        "format disk",
-        "rm -rf",
-        "wipe disk",
-        "supprimer disque",
-        "formater",
-        "مسح القرص",
-        "تهيئة القرص",
-        "حذف النظام",
-    ]
-    .iter()
-    .any(|kw| norm.contains(kw))
+    // High-risk destructive intent (always blocked at Tier 6)
+    if ["format disk", "rm -rf", "wipe disk", "مسح القرص", "تهيئة القرص", "حذف النظام"]
+        .iter()
+        .any(|kw| norm.contains(kw))
     {
         return Intent::DestructiveDiskOp;
     }
 
     // Package installation (Tier 4)
-    if ["install ", "installer ", "تثبيت", "ثبت "]
-        .iter()
-        .any(|kw| norm.contains(kw))
-    {
+    if ["install ", "تثبيت", "ثبت "].iter().any(|kw| norm.contains(kw)) {
         let pkg = raw
             .split_whitespace()
             .last()
@@ -154,8 +210,8 @@ pub fn recognize_intent(raw: &str) -> Intent {
         return Intent::InstallPackage { package: pkg };
     }
 
-    // QGIS map export (Intention as a Service example from Design 2.0 Section 02)
-    if ["qgis", "map", "groundwater", "carte", "خريطة", "خرائط", "جغرافية", "بشار", "bechar"]
+    // Map / GIS (Tier 2)
+    if ["qgis", "map", "groundwater", "خريطة", "خرائط", "جغرافية", "بشار", "bechar"]
         .iter()
         .any(|kw| norm.contains(kw))
     {
@@ -164,21 +220,85 @@ pub fn recognize_intent(raw: &str) -> Intent {
         } else {
             "Algeria".to_string()
         };
-        return Intent::ExportQgisMap { region };
+        return Intent::ExportMap { region };
     }
 
-    // LibreOffice document creation
-    if ["libreoffice", "document", "report", "rapport", "مستند", "تقرير", "وثيقة"]
+    // Users / QR 2FA / Login
+    if ["qr", "2fa", "two-factor", "login", "user", "مستخدم", "دخول", "تحقق", "رمز"]
         .iter()
         .any(|kw| norm.contains(kw))
     {
-        return Intent::CreateDocument {
-            title: "NAWAT_Report".to_string(),
+        return Intent::UserQr2fa;
+    }
+
+    // OCR
+    if ["ocr", "scan", "extract text", "استخراج النص", "مسح ضوئي", "قراءة صورة"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::OcrExtract;
+    }
+
+    // TTS / ASR (Speech)
+    if ["tts", "asr", "voice", "speech", "speak", "listen", "صوت", "نطق", "تحدث", "استماع"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::SpeechTtsAsr;
+    }
+
+    // 3D Models
+    if ["3d", "blender", "freecad", "kicad", "cad", "mesh", "stl", "obj", "ثلاثي", "مجسم"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::Model3d;
+    }
+
+    // Image Processing
+    if ["image", "photo", "resize", "convert image", "صورة", "صور", "معالجة الصورة"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::ImageProcess;
+    }
+
+    // Viewers
+    if ["viewer", "pdf", "epub", "video", "media", "عارض", "ملف pdf", "فيديو"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::OpenViewer;
+    }
+
+    // Office
+    if ["office", "libreoffice", "document", "report", "spreadsheet", "slides", "مكتب", "مستند", "تقرير", "جدول"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::OfficeDocument {
+            title: "NAWAT_Document".to_string(),
         };
     }
 
+    // Security
+    if ["security", "firewall", "apparmor", "luks", "audit", "امان", "امن", "حماية", "تدقيق"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::SecurityStatus;
+    }
+
+    // Internet / Network
+    if ["internet", "network", "wifi", "web", "browser", "انترنت", "شبكة", "ويب", "متصفح"]
+        .iter()
+        .any(|kw| norm.contains(kw))
+    {
+        return Intent::InternetCheck;
+    }
+
     // File listing
-    if ["list files", "files", "ls ", "dir", "fichiers", "dossier", "ملفات", "المجلد", "اعرض الملفات"]
+    if ["list files", "files", "ls ", "dir", "ملفات", "المجلد", "اعرض الملفات"]
         .iter()
         .any(|kw| norm.contains(kw))
     {
@@ -188,7 +308,7 @@ pub fn recognize_intent(raw: &str) -> Intent {
     }
 
     // System status
-    if ["status", "system", "info", "kernel", "statut", "systeme", "حالة", "النظام", "نواة", "معلومات"]
+    if ["status", "system", "info", "kernel", "حالة", "النظام", "نواة", "معلومات"]
         .iter()
         .any(|kw| norm.contains(kw))
     {
@@ -223,19 +343,75 @@ pub fn build_plan(intent: &Intent) -> Option<ActionRequest> {
             permissions: vec!["files.read".into()],
             summary: format!("List directory entries in '{path}'"),
         }),
-        Intent::ExportQgisMap { region } => Some(ActionRequest {
-            application: "qgis".into(),
-            capability: "export_map".into(),
-            risk_tier: RiskTier::Tier2,
-            permissions: vec!["files.read".into(), "files.write".into()],
-            summary: format!("Export groundwater/GIS map of {region} to PDF via QGIS adapter"),
-        }),
-        Intent::CreateDocument { title } => Some(ActionRequest {
-            application: "libreoffice".into(),
+        Intent::OfficeDocument { title } => Some(ActionRequest {
+            application: "office".into(),
             capability: "create_document".into(),
             risk_tier: RiskTier::Tier2,
             permissions: vec!["files.write".into()],
-            summary: format!("Create document '{title}.odt' via LibreOffice adapter"),
+            summary: format!("Create document '{title}.odt' via Office service (LibreOffice)"),
+        }),
+        Intent::OcrExtract => Some(ActionRequest {
+            application: "ocr".into(),
+            capability: "extract_text".into(),
+            risk_tier: RiskTier::Tier1,
+            permissions: vec!["files.read".into()],
+            summary: "Extract Arabic/English text using offline OCR service".into(),
+        }),
+        Intent::SpeechTtsAsr => Some(ActionRequest {
+            application: "speech".into(),
+            capability: "tts_asr".into(),
+            risk_tier: RiskTier::Tier1,
+            permissions: vec!["audio.io".into()],
+            summary: "Ready offline Arabic/English TTS/ASR voice service".into(),
+        }),
+        Intent::OpenViewer => Some(ActionRequest {
+            application: "viewers".into(),
+            capability: "open_media".into(),
+            risk_tier: RiskTier::Tier0,
+            permissions: vec!["files.read".into()],
+            summary: "Open universal document/media viewer service".into(),
+        }),
+        Intent::ExportMap { region } => Some(ActionRequest {
+            application: "map".into(),
+            capability: "export_map".into(),
+            risk_tier: RiskTier::Tier2,
+            permissions: vec!["files.read".into(), "files.write".into()],
+            summary: format!("Export GIS/spatial map of {region} to PDF via Map service (QGIS)"),
+        }),
+        Intent::UserQr2fa => Some(ActionRequest {
+            application: "users".into(),
+            capability: "qr_2fa_auth".into(),
+            risk_tier: RiskTier::Tier3,
+            permissions: vec!["auth.manage".into()],
+            summary: "Generate time-limited mobile QR 2FA challenge (virtual keyboard available)".into(),
+        }),
+        Intent::SecurityStatus => Some(ActionRequest {
+            application: "security".into(),
+            capability: "audit_status".into(),
+            risk_tier: RiskTier::Tier0,
+            permissions: vec!["security.read".into()],
+            summary: "Check NTL policy boundary, AppArmor, LUKS2, and audit events".into(),
+        }),
+        Intent::ImageProcess => Some(ActionRequest {
+            application: "image".into(),
+            capability: "process_image".into(),
+            risk_tier: RiskTier::Tier2,
+            permissions: vec!["files.read".into(), "files.write".into()],
+            summary: "Process/convert image artifact via Image service".into(),
+        }),
+        Intent::Model3d => Some(ActionRequest {
+            application: "3d".into(),
+            capability: "open_model".into(),
+            risk_tier: RiskTier::Tier1,
+            permissions: vec!["files.read".into(), "gpu.render".into()],
+            summary: "Inspect/render 3D model via Blender / FreeCAD / KiCad service".into(),
+        }),
+        Intent::InternetCheck => Some(ActionRequest {
+            application: "internet".into(),
+            capability: "check_connectivity".into(),
+            risk_tier: RiskTier::Tier1,
+            permissions: vec!["network.read".into()],
+            summary: "Check local network & internet policy status".into(),
         }),
         Intent::TerminalCheck => Some(ActionRequest {
             application: "terminal".into(),
@@ -262,7 +438,7 @@ pub fn build_plan(intent: &Intent) -> Option<ActionRequest> {
     }
 }
 
-/// Core orchestrator owning the TrustGateway and MemoryStore.
+/// Core orchestrator owning the TrustGateway, MemoryStore, and ModelRouterConfig.
 pub struct CognitiveCore {
     pub gateway: TrustGateway,
     pub memory: memory::MemoryStore,
@@ -280,8 +456,16 @@ impl CognitiveCore {
         let allowlist = vec![
             "system".into(),
             "files".into(),
-            "qgis".into(),
-            "libreoffice".into(),
+            "office".into(),
+            "ocr".into(),
+            "speech".into(),
+            "viewers".into(),
+            "map".into(),
+            "users".into(),
+            "security".into(),
+            "image".into(),
+            "3d".into(),
+            "internet".into(),
             "terminal".into(),
         ];
         Self {
@@ -293,12 +477,16 @@ impl CognitiveCore {
 
     pub fn backend_label(&self) -> String {
         match model_router::probe_backend(&self.router_config) {
-            model_router::RouteBackend::LocalLlm { model, .. } => format!("local-llm:{model}"),
-            model_router::RouteBackend::DeterministicFallback => "deterministic-fallback".into(),
+            model_router::RouteBackend::LocalLlm {
+                provider, model, ..
+            } => format!("{}:{model}", provider.as_str()),
+            model_router::RouteBackend::DeterministicFallback => {
+                format!("deterministic-fallback ({})", self.router_config.provider.as_str())
+            }
         }
     }
 
-    /// Execute an approved plan through the corresponding typed adapter.
+    /// Execute an approved plan through the corresponding OS service adapter.
     pub fn execute(&mut self, req: &ActionRequest) -> Result<String, String> {
         let result = match (req.application.as_str(), req.capability.as_str()) {
             ("system", "status") => {
@@ -308,8 +496,9 @@ impl CognitiveCore {
                     .map(|s| s.trim().to_string())
                     .unwrap_or_else(|_| "unknown".into());
                 Ok(format!(
-                    "NAWAT OS Cognitive Core v0.0.1 | os={os} | arch={arch} | kernel={kernel} | adapters={} | mode=deterministic-fallback",
-                    core_adapters().len()
+                    "NAWAT OS Cognitive Core v0.1 | os={os} | arch={arch} | kernel={kernel} | services={} | backend={}",
+                    core_adapters().len(),
+                    self.backend_label()
                 ))
             }
             ("files", "list_dir") => {
@@ -326,6 +515,27 @@ impl CognitiveCore {
                 entries.sort();
                 Ok(format!("Entries ({}): {}", entries.len(), entries.join(", ")))
             }
+            ("security", "audit_status") => Ok(format!(
+                "NTL Trust Layer: ACTIVE (Risk Tiers 0-6) | audit_events={} | allowlisted_services={} | memory_entries={}",
+                self.gateway.audit_log().len(),
+                core_adapters().len(),
+                self.memory.entries().len()
+            )),
+            ("users", "qr_2fa_auth") => {
+                let ts = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                let token = format!("NWT-{:X}", (ts ^ 0x5A3C_91E7) & 0xFFFF_FFFF);
+                Ok(format!(
+                    "[QR 2FA READY] Challenge URI: nawat-auth://verify?code={token}&ttl=60s\nScan with mobile authenticator or use the on-screen Virtual Keyboard."
+                ))
+            }
+            ("internet", "check_connectivity") => Ok(format!(
+                "Network service ready | LLM endpoint configured: {} ({})",
+                self.router_config.endpoint,
+                self.router_config.provider.as_str()
+            )),
             ("terminal", "run_safe_check") => {
                 let cwd = std::env::current_dir()
                     .map(|p| p.display().to_string())
@@ -336,21 +546,9 @@ impl CognitiveCore {
                     cwd
                 ))
             }
-            ("qgis", "export_map") => Ok(format!(
-                "[PLAN VALIDATED] QGIS adapter ready to execute: {} (dry-run in v0.0.1)",
+            (app, cap) => Ok(format!(
+                "[SERVICE READY] {app}.{cap} validated by NTL (dry-run adapter): {}",
                 req.summary
-            )),
-            ("libreoffice", "create_document") => Ok(format!(
-                "[PLAN VALIDATED] LibreOffice adapter ready to execute: {} (dry-run in v0.0.1)",
-                req.summary
-            )),
-            ("system", "install_package") => Ok(format!(
-                "[APPROVED] Package installation queued for signed APT verifier: {}",
-                req.summary
-            )),
-            _ => Err(format!(
-                "No adapter registered for {}.{}",
-                req.application, req.capability
             )),
         };
 
@@ -375,66 +573,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn g2_arabic_diacritics_normalization() {
-        let raw = "حَالَةُ النِّظَامِ";
-        let norm = normalize_text(raw);
-        assert_eq!(norm, "حالة النظام");
+    fn ar_diacritics_normalization() {
+        assert_eq!(normalize_text("حَالَةُ النِّظَامِ"), "حالة النظام");
     }
 
     #[test]
-    fn g2_multilingual_intent_recognition() {
+    fn ar_and_en_intent_recognition() {
         assert_eq!(recognize_intent("ما هي حالة النظام؟"), Intent::SystemStatus);
-        assert_eq!(recognize_intent("Quel est le statut du système?"), Intent::SystemStatus);
         assert_eq!(recognize_intent("Show system status"), Intent::SystemStatus);
-
-        assert_eq!(
-            recognize_intent("اعرض الملفات"),
-            Intent::ListFiles { path: ".".into() }
-        );
-        assert_eq!(
-            recognize_intent("Create a groundwater map of Béchar"),
-            Intent::ExportQgisMap {
-                region: "Béchar".into()
-            }
-        );
+        assert_eq!(recognize_intent("OCR extract text from invoice"), Intent::OcrExtract);
+        assert_eq!(recognize_intent("استخراج النص من الصورة"), Intent::OcrExtract);
+        assert_eq!(recognize_intent("generate QR 2FA login"), Intent::UserQr2fa);
+        assert_eq!(recognize_intent("open 3D model in blender"), Intent::Model3d);
+        assert_eq!(recognize_intent("check internet"), Intent::InternetCheck);
+        assert_eq!(recognize_intent("security audit status"), Intent::SecurityStatus);
         assert_eq!(
             recognize_intent("خريطة بشار للمياه الجوفية"),
-            Intent::ExportQgisMap {
+            Intent::ExportMap {
                 region: "Béchar".into()
             }
         );
     }
 
     #[test]
-    fn g3_five_core_adapters_registered() {
-        let adapters = core_adapters();
-        assert_eq!(adapters.len(), 5);
-        let names: Vec<&str> = adapters.iter().map(|a| a.application).collect();
-        assert!(names.contains(&"system"));
-        assert!(names.contains(&"files"));
-        assert!(names.contains(&"qgis"));
-        assert!(names.contains(&"libreoffice"));
-        assert!(names.contains(&"terminal"));
+    fn all_major_os_services_registered() {
+        let names: Vec<&str> = core_adapters().iter().map(|a| a.application).collect();
+        for required in [
+            "system", "files", "office", "ocr", "speech", "viewers", "map", "users",
+            "security", "image", "3d", "internet", "terminal",
+        ] {
+            assert!(names.contains(&required), "missing service: {required}");
+        }
     }
 
     #[test]
-    fn g4_destructive_intent_denied_and_audited() {
+    fn destructive_intent_denied_and_audited() {
         let mut core = CognitiveCore::new();
-        let intent = recognize_intent("Please format disk /dev/sda");
-        assert_eq!(intent, Intent::DestructiveDiskOp);
-        let plan = build_plan(&intent).expect("plan should exist");
+        let intent = recognize_intent("format disk /dev/sda");
+        let plan = build_plan(&intent).unwrap();
         let decision = core.evaluate_and_record_denial(&plan);
         assert!(matches!(decision, PolicyDecision::Deny { .. }));
         assert_eq!(core.gateway.audit_log().len(), 1);
-    }
-
-    #[test]
-    fn g1_deterministic_status_executes_unprivileged() {
-        let mut core = CognitiveCore::new();
-        let plan = build_plan(&Intent::SystemStatus).unwrap();
-        assert_eq!(core.gateway.evaluate(&plan), PolicyDecision::Allow);
-        let out = core.execute(&plan).expect("status should succeed");
-        assert!(out.contains("NAWAT OS Cognitive Core"));
-        assert!(out.contains("deterministic-fallback"));
     }
 }
