@@ -14,9 +14,18 @@
 
 > **Status:** **Design 2.0 active — Cognitive Core v0.0.1 & Trust Layer implemented in Rust** (`cargo test --workspace`: 10/10 passed). Earlier kernel boot (`Linux 7.4.0` in QEMU) and Debian `live-build` ISO config remain available.
 
-## Quick Start (Design 2.0 — Cognitive Core & Chatbot Shell)
+## Quick Start — `./start.sh`
 
-Run the unit tests covering Trust Layer risk tiers (0–6) and Arabic/French/English intent recognition:
+Build and launch **NAWAT OS** (Linux `7.4.0` + embedded Rust `cognitive-core` AI shell) in QEMU with one command:
+
+```bash
+./start.sh              # Build release core + initramfs and boot VM into NAWAT> AI shell
+./start.sh --gui        # Build and open the AR/EN Cognitive Shell Web GUI (http://127.0.0.1:8787)
+./start.sh --selftest   # Automated QEMU boot + embedded Arabic cognitive-core check
+./start.sh --iso        # Build full Debian Live ISO (sudo) and boot in QEMU UEFI
+```
+
+Run the unit tests covering Trust Layer risk tiers (0–6) and Arabic/English intent recognition:
 
 ```bash
 cargo test --workspace
