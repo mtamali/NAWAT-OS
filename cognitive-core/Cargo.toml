@@ -1,0 +1,10 @@
+[package]
+name = "cognitive-core"
+description = "NAWAT Cognitive Core (NCC) — Intention-oriented orchestrator and conversational shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+trust-layer = { path = "../trust-layer" }

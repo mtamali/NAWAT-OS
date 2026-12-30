@@ -5,15 +5,40 @@
 <h1 align="center">NAWAT OS — نظام نواة</h1>
 
 <p align="center">
-  <strong>An Arabic-native Linux operating system</strong><br />
+  <strong>An AI-native, Arabic-native Linux operating system</strong><br />
+  <em>From Intention to Action &bull; من الفكرة إلى التنفيذ</em><br />
   Algeria &bull; Arab world &bull; Open-source ecosystem
 </p>
 
 ---
 
-> **Status:** **Phase 1 started — Acceptance Gate G1 passed** (`Linux 7.4.0 x86_64` boots cleanly in QEMU to minimal userspace in ~2.6s). Desktop, installer, and ANIF are not yet built.
+> **Status:** **Design 2.0 active — Cognitive Core v0.0.1 & Trust Layer implemented in Rust** (`cargo test --workspace`: 10/10 passed). Earlier kernel boot (`Linux 7.4.0` in QEMU) and Debian `live-build` ISO config remain available.
 
-## Quick Start (Phase 1 / G1 Boot Test)
+## Quick Start (Design 2.0 — Cognitive Core & Chatbot Shell)
+
+Run the unit tests covering Trust Layer risk tiers (0–6) and Arabic/French/English intent recognition:
+
+```bash
+cargo test --workspace
+```
+
+Start the interactive conversational shell (supports Arabic, French, English):
+
+```bash
+cargo run -p cognitive-core
+```
+
+Or run a single prompt non-interactively:
+
+```bash
+cargo run -p cognitive-core -- --once "ما هي حالة النظام؟"
+cargo run -p cognitive-core -- --once "خريطة بشار للمياه الجوفية"
+cargo run -p cognitive-core -- --once "format disk /dev/sda"
+```
+
+See [`documentation/ARCHITECTURE_2_0.md`](documentation/ARCHITECTURE_2_0.md) for the full Design 2.0 layered architecture and risk tiers.
+
+### Phase 1 / G1 Kernel Boot Test (Legacy Track)
 
 Build the minimal BusyBox initramfs and run the automated QEMU boot selftest:
 
