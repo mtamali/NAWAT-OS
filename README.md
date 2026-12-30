@@ -22,7 +22,14 @@ Run the unit tests covering Trust Layer risk tiers (0–6) and Arabic/French/Eng
 cargo test --workspace
 ```
 
-Start the interactive conversational shell (supports Arabic, French, English):
+Start the **RTL/LTR Cognitive Shell Web UI** (chat + GenUI cards + NTL risk-tier approval buttons):
+
+```bash
+cargo run -p cognitive-core -- --serve 8787
+# Open http://127.0.0.1:8787
+```
+
+Or start the interactive CLI shell (supports Arabic, French, English):
 
 ```bash
 cargo run -p cognitive-core

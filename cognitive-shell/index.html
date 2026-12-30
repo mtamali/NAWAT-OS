@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAWAT OS — نظام نواة | Cognitive Shell</title>
+  <style>
+    :root {
+      --bg: #0b161c;
+      --panel: #11222b;
+      --panel-alt: #162c37;
+      --border: #22414f;
+      --text: #edf4f7;
+      --muted: #9ab2bd;
+      --gold: #e3c892;
+      --ok: #38c172;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 58px 1fr;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--gold); }
+    .badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--panel-alt);
+    }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { border-color: var(--gold); color: var(--gold); }
+    button.primary { background: #1e4b5f; border-color: var(--gold); color: var(--gold); font-weight: 600; }
+    button.danger { border-color: var(--danger); color: #fca5a5; }
+    main {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-inline-end: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    aside button { text-align: start; width: 100%; }
+    .workspace {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      overflow: hidden;
+    }
+    .feed {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card.user { border-inline-start: 3px solid var(--gold); }
+    .card.allow { border-inline-start: 3px solid var(--ok); }
+    .card.confirm { border-inline-start: 3px solid var(--warn); }
+    .card.deny { border-inline-start: 3px solid var(--danger); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
+    .tier { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--panel-alt); color: var(--gold); }
+    .mono { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+    .composer {
+      padding: 14px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+    .composer input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .composer input:focus { outline: none; border-color: var(--gold); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>NAWAT OS — نظام نواة</span>
+      <span class="badge" id="backendBadge">deterministic-fallback</span>
+    </div>
+    <div class="controls">
+      <button onclick="setLang('ar')">عربي</button>
+      <button onclick="setLang('fr')">FR</button>
+      <button onclick="setLang('en')">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <button class="primary" onclick="clearFeed()">🏠 Workspace / مساحة العمل</button>
+      <button onclick="loadApps()">🧩 Adapters / المحولات</button>
+      <button onclick="loadMemory()">🧠 Memory / الذاكرة</button>
+      <button onclick="loadAudit()">🛡️ Audit / سجل التدقيق</button>
+    </aside>
+
+    <section class="workspace">
+      <div class="feed" id="feed">
+        <div class="card">
+          <div class="card-header">
+            <span>NAWAT Cognitive Shell — Design 2.0</span>
+            <span class="tier">Trust Layer NTL 0–6</span>
+          </div>
+          <div class="mono">From Intention to Action | من الفكرة إلى التنفيذ
+Describe your goal below in Arabic, French, or English.</div>
+          <div class="chips" style="margin-top: 10px;">
+            <button class="chip" onclick="sendPrompt('ما هي حالة النظام؟')">ما هي حالة النظام؟</button>
+            <button class="chip" onclick="sendPrompt('Liste des fichiers')">Liste des fichiers</button>
+            <button class="chip" onclick="sendPrompt('خريطة بشار للمياه الجوفية')">خريطة بشار للمياه الجوفية</button>
+            <button class="chip" onclick="sendPrompt('install qgis')">install qgis</button>
+            <button class="chip" onclick="sendPrompt('format disk /dev/sda')">format disk /dev/sda</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" onsubmit="event.preventDefault(); sendPrompt();">
+        <input id="promptInput" type="text" placeholder="اكتب هدفك هنا... | Describe your objective..." autocomplete="off" />
+        <button class="primary" type="submit">Send / إرسال</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const feed = document.getElementById('feed');
+    const input = document.getElementById('promptInput');
+
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function addCard(cls, title, badge, body, extraHtml = '') {
+      const div = document.createElement('div');
+      div.className = 'card ' + cls;
+      div.innerHTML = `<div class="card-header"><span>${escapeHtml(title)}</span>${badge ? `<span class="tier">${escapeHtml(badge)}</span>` : ''}</div><div class="mono">${escapeHtml(body)}</div>${extraHtml}`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function clearFeed() {
+      feed.innerHTML = '';
+      addCard('', 'Workspace Cleared', 'Ready', 'Describe your next intention.');
+    }
+
+    async function sendPrompt(override) {
+      const text = (override ?? input.value).trim();
+      if (!text) return;
+      input.value = '';
+      addCard('user', 'You', '', text);
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: text
+      });
+      const data = await res.json();
+      if (data.backend) document.getElementById('backendBadge').textContent = data.backend;
+
+      if (data.status === 'allow') {
+        addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\n\n${data.result}`);
+      } else if (data.status === 'confirm') {
+        const btnHtml = `<div class="actions"><button class="primary" onclick="approvePrompt('${escapeHtml(text).replace(/'/g, "\\'")}', this)">Approve / موافقة</button><button class="danger" onclick="this.parentElement.innerHTML='<span class=mono>Cancelled / تم الإلغاء</span>'">Cancel / إلغاء</button></div>`;
+        addCard('confirm', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\nNTL Gate: ${data.reason}`, btnHtml);
+      } else if (data.status === 'deny') {
+        addCard('deny', `${data.application}.${data.capability}`, data.risk_tier, `${data.summary}\nBLOCKED: ${data.reason}`);
+      } else {
+        addCard('', 'NAWAT AI', 'unknown', data.message || 'Intent not recognized.');
+      }
+    }
+
+    async function approvePrompt(text, btn) {
+      btn.parentElement.innerHTML = '<span class="mono">Executing...</span>';
+      const res = await fetch('/api/confirm', { method: 'POST', body: text });
+      const data = await res.json();
+      addCard('allow', `${data.application}.${data.capability}`, data.risk_tier, data.result || data.message);
+    }
+
+    async function loadApps() {
+      const res = await fetch('/api/apps');
+      const data = await res.json();
+      addCard('', 'Registered Adapters', `${data.length} tools`, data.map(a => `${a.application}.${a.capability} [${a.risk_tier}] — ${a.description}`).join('\n'));
+    }
+
+    async function loadMemory() {
+      const res = await fetch('/api/memory');
+      const data = await res.json();
+      addCard('', 'NAWAT Memory', `${data.length} entries`, data.length ? data.map(m => `[${m.kind}] ${m.content}`).join('\n') : '(empty)');
+    }
+
+    async function loadAudit() {
+      const res = await fetch('/api/audit');
+      const data = await res.json();
+      addCard('', 'Trust Layer Audit Log', `${data.length} events`, data.length ? data.map(a => `${a.application}.${a.capability} (${a.risk_tier}) -> ${a.decision}: ${a.outcome}`).join('\n') : '(empty)');
+    }
+  </script>
+</body>
+</html>

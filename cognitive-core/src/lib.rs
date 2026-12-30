@@ -3,6 +3,9 @@
 //! Implements the deterministic fallback pipeline:
 //! `Intent -> Decomposition -> Tool Selection -> Structured Plan -> NTL Policy -> Approval -> Execution -> Validation -> Audit`
 
+pub mod memory;
+pub mod model_router;
+
 use std::fs;
 use std::path::Path;
 use trust_layer::{ActionRequest, PolicyDecision, RiskTier, TrustGateway};
@@ -259,9 +262,11 @@ pub fn build_plan(intent: &Intent) -> Option<ActionRequest> {
     }
 }
 
-/// Core orchestrator owning the TrustGateway.
+/// Core orchestrator owning the TrustGateway and MemoryStore.
 pub struct CognitiveCore {
     pub gateway: TrustGateway,
+    pub memory: memory::MemoryStore,
+    pub router_config: model_router::ModelRouterConfig,
 }
 
 impl Default for CognitiveCore {
@@ -281,6 +286,15 @@ impl CognitiveCore {
         ];
         Self {
             gateway: TrustGateway::new(allowlist),
+            memory: memory::MemoryStore::in_memory(),
+            router_config: model_router::ModelRouterConfig::default(),
+        }
+    }
+
+    pub fn backend_label(&self) -> String {
+        match model_router::probe_backend(&self.router_config) {
+            model_router::RouteBackend::LocalLlm { model, .. } => format!("local-llm:{model}"),
+            model_router::RouteBackend::DeterministicFallback => "deterministic-fallback".into(),
         }
     }
 
