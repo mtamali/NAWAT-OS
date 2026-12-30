@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# NAWAT OS — Debian live-build configuration (Desktop edition, G2 target)
+# Target: Debian trixie (amd64), KDE Plasma, Arabic-first (ar_DZ.UTF-8 / Algeria)
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --binary-images iso-hybrid \
+    --debian-installer false \
+    --iso-application "NAWAT OS Desktop" \
+    --iso-publisher "NAWAT OS Project <https://github.com/mtamali/NAWAT-OS>" \
+    --iso-volume "NAWAT_OS_0_1" \
+    --linux-flavours amd64 \
+    --linux-packages linux-image \
+    --bootappend-live "boot=live components locales=ar_DZ.UTF-8 timezone=Africa/Algiers keyboard-layouts=ara,fr hostname=nawat-os username=nawat" \
+    "${@}"

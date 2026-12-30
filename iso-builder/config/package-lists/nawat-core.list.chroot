@@ -1,0 +1,41 @@
+# NAWAT OS — Core system packages (Debian-compatible userspace)
+systemd-sysv
+dbus
+network-manager
+sudo
+locales
+tzdata
+console-setup
+keyboard-configuration
+bash-completion
+curl
+wget
+ca-certificates
+gnupg
+less
+nano
+htop
+
+# Audio (PipeWire)
+pipewire
+pipewire-pulse
+wireplumber
+
+# Security & storage
+apparmor
+apparmor-utils
+cryptsetup
+btrfs-progs
+dosfstools
+e2fsprogs
+
+# Applications & installer
+flatpak
+calamares
+calamares-settings-debian
+
+# Live boot & hardware support
+live-boot
+live-config
+live-config-systemd
+firmware-linux-free

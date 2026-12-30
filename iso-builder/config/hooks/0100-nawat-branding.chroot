@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+echo "==> [NAWAT] Applying OS branding"
+
+cat > /etc/os-release <<'EOF'
+NAME="NAWAT OS"
+PRETTY_NAME="NAWAT OS 0.1 Desktop (نظام نواة)"
+ID=nawat
+ID_LIKE=debian
+VERSION="0.1 (Concept 01)"
+VERSION_ID="0.1"
+HOME_URL="https://github.com/mtamali/NAWAT-OS"
+SUPPORT_URL="https://github.com/mtamali/NAWAT-OS/issues"
+BUG_REPORT_URL="https://github.com/mtamali/NAWAT-OS/issues"
+LOGO=nawat-os
+EOF
+
+echo "nawat-os" > /etc/hostname
+
+cat > /etc/issue <<'EOF'
+NAWAT OS 0.1 Desktop (نظام نواة) \n \l
+
+EOF

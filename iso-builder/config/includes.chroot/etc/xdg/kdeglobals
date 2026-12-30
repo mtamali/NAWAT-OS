@@ -1,0 +1,10 @@
+[General]
+font=Noto Sans Arabic,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans Arabic,10,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans Arabic,9,-1,5,50,0,0,0,0,0
+smallestReadableFont=Noto Sans Arabic,8,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+ColorScheme=BreezeLight
+
+[Locale]
+Language=ar_DZ:ar:fr_DZ:en_US

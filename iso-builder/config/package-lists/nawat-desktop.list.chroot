@@ -1,0 +1,18 @@
+# NAWAT OS — KDE Plasma (Wayland) Desktop edition
+kde-plasma-desktop
+plasma-workspace-wayland
+sddm
+plasma-nm
+plasma-pa
+powerdevil
+kscreen
+konsole
+dolphin
+kate
+okular
+ark
+gwenview
+spectacle
+firefox-esr
+xdg-utils
+xdg-user-dirs

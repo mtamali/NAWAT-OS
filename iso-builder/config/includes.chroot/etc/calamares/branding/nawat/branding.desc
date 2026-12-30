@@ -1,0 +1,23 @@
+---
+componentName: nawat
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+
+strings:
+    productName:         "NAWAT OS"
+    shortProductName:    "NAWAT"
+    version:             "0.1 Desktop (نظام نواة)"
+    shortVersion:        "0.1"
+    versionedName:       "NAWAT OS 0.1 Desktop"
+    shortVersionedName:  "NAWAT OS 0.1"
+    bootloaderEntryName: "NAWAT OS"
+    productUrl:          "https://github.com/mtamali/NAWAT-OS"
+    supportUrl:          "https://github.com/mtamali/NAWAT-OS/issues"
+
+style:
+    SidebarBackground:        "#0F2D3A"
+    SidebarText:              "#FFFFFF"
+    SidebarTextCurrent:       "#E3C892"
+    SidebarBackgroundCurrent: "#184252"

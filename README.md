@@ -34,6 +34,15 @@ To rebuild `bzImage` from the tracked kernel configuration (`kernel/configs/nawa
 ./scripts/build-kernel.sh
 ```
 
+### Live ISO Build (Phase 2 / G2 target — KDE Plasma + Arabic)
+
+See [`iso-builder/README.md`](iso-builder/README.md). Building the Debian `trixie` hybrid UEFI ISO requires `sudo` and internet access:
+
+```bash
+sudo ./scripts/build-iso.sh
+./scripts/run-iso-qemu.sh
+```
+
 ## Purpose
 
 **NAWAT OS** (*نواة* — meaning *"nucleus, kernel"*) is a proposal to build a modern, **Arabic-native Linux operating system** originating in **Algeria** and serving **Arabic-speaking communities worldwide**.

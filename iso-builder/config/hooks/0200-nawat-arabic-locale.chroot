@@ -1,0 +1,35 @@
+#!/bin/sh
+set -e
+
+echo "==> [NAWAT] Configuring Arabic-first locales, timezone, and keyboard (DZ profile)"
+
+# Enable Arabic (Algeria), French (Algeria), and English (US) locales
+sed -i 's/^# *\(ar_DZ.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+sed -i 's/^# *\(ar_SA.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+sed -i 's/^# *\(fr_DZ.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+
+cat > /etc/default/locale <<'EOF'
+LANG=ar_DZ.UTF-8
+LC_MESSAGES=ar_DZ.UTF-8
+LANGUAGE=ar_DZ:ar:fr_DZ:en_US
+EOF
+
+# Default timezone: Africa/Algiers (user-overridable)
+ln -sf /usr/share/zoneinfo/Africa/Algiers /etc/localtime
+echo "Africa/Algiers" > /etc/timezone
+
+# Default keyboard layouts: Arabic + French (Alt+Shift toggle)
+cat > /etc/default/keyboard <<'EOF'
+XKBMODEL="pc105"
+XKBLAYOUT="ara,fr"
+XKBVARIANT=","
+XKBOPTIONS="grp:alt_shift_toggle"
+BACKSPACE="guess"
+EOF
+
+# Rebuild font cache for Noto Sans Arabic, Noto Naskh Arabic, and Amiri
+if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -fv >/dev/null 2>&1 || true
+fi

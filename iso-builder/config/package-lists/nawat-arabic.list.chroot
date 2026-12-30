@@ -1,0 +1,12 @@
+# NAWAT OS — Arabic-first typography, localization, and spellcheck
+fonts-noto-core
+fonts-noto-ui-core
+fonts-hosny-amiri
+fonts-dejavu-core
+hunspell-ar
+hunspell-fr
+hunspell-en-us
+firefox-esr-l10n-ar
+firefox-esr-l10n-fr
+libharfbuzz0b
+libfribidi0
